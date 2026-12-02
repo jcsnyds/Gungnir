@@ -37,6 +37,24 @@ NOT run this file with ROS 2, MoveIt, Gazebo or a robot, and has not tested how 
 treats the start_state field used by the pre-check of the second stage.
 Reviewed and tested by: not yet reviewed or tested by the author.
 
+Claude (Anthropic; Claude Opus 5.5 via claude.ai), December 2026, added the joint-angle
+report at the author's request (the Gungnir web page now shows the robot's joint angles at
+the approach point and at the final grasp point). Added: JOINTS_TAG, joint_report() and
+print_joints(), which print the joint values at the end of every planned move (once for
+people, once as one "GUNGNIR_JOINTS {json}" line for the client); the --plan-only option,
+which plans every move (both stages of an approach move) and prints those values WITHOUT
+moving the robot; and the matching calls in main(). The planning and execution logic is
+otherwise unchanged. Claude tested the new output and the plan-only branch against
+stand-in ROS modules; it has NOT run this file with ROS 2, MoveIt or a robot.
+Also in December 2026, at the author's request, Claude added the TCP poses in the robot's
+world frame: POSE_TAG, quaternion_to_rpy(), pose_report(), print_pose(), report_poses(),
+CartesianPathPlanner.to_frame() and the --world-frame option. Before planning, the script
+now prints the position and orientation of the approach point and the grasp (or the single
+target) in the world frame, for people and as "GUNGNIR_POSE {json}" lines for the client.
+Tested the same way (stand-in ROS modules, including a round trip of quaternion_to_rpy()
+through rpy_to_quaternion()); NOT run with ROS 2, MoveIt or a robot.
+Reviewed and tested by: not yet reviewed or tested by the author.
+
 ----------------------------------------------------------------------------------------
 WHAT THIS SCRIPT DOES
 ----------------------------------------------------------------------------------------
@@ -66,11 +84,41 @@ It is used in two ways:
         <python> Cartesian_Path_Planner.py x y z roll pitch yaw --frame F --eef E --group G --speed S
                  [--approach-distance D --fixed-frame B]
     and treats exit code 0 as "the robot reached the target" and any other code as failure.
+    Before the user approves, the client also runs the same command with --plan-only to show
+    the joint angles at the approach point and the grasp point (see "Joint angles" below).
   * By hand, as a test tool:
         ros2 run gungnir Cartesian_Path_Planner.py                    # 1 cm along the reference frame's Z
         ros2 run gungnir Cartesian_Path_Planner.py 0.05 0 0           # 5 cm along X, same orientation
         ros2 run gungnir Cartesian_Path_Planner.py x y z roll pitch yaw   # absolute pose (m, rad)
+        ros2 run gungnir Cartesian_Path_Planner.py 0.05 0 0 --plan-only   # joint angles only, no motion
     (`ros2 run` works because CMakeLists.txt installs this file; see `--help` for options.)
+
+Joint angles: for every planned move the script prints the joint values at its END, in
+degrees, twice: once for people,
+    [approach] Joint angles at the end of this move (deg): J1 12.3, J2 -4.5, ...
+and once as a single machine-readable line that Gungnir_Client_ROS2.py looks for:
+    GUNGNIR_JOINTS {"stage": "approach", "names": ["J1", ...], "degrees": [12.3, ...]}
+stage is "approach" (end of the approach move), "grasp" (end of the final move into the
+grasp) or "target" (end of a single move without an approach point). In a two-stage move
+"grasp" is printed twice: first from the pre-check (planned from the approach point's
+PLANNED joints) and again just before the final move runs (planned from the robot's REAL
+position). The later line is the one that is executed. These are MoveIt's (ROS) joint
+values; compare them with the teach pendant's joint display before relying on them.
+--plan-only plans every move and prints these lines but moves nothing; exit code 0 means
+every move could be planned safely.
+
+TCP poses in the world frame: before planning, the script also prints where the TCP will
+be at the approach point and at the grasp (or at the single target), expressed in the
+robot model's root frame (--world-frame, default "world"):
+    [approach] TCP in world: x 412.3 y -55.0 z 230.1 mm, roll 180.0 pitch 0.0 yaw 90.0 deg
+    GUNGNIR_POSE {"stage": "approach", "frame": "world", "xyz": [0.4123, ...], "rpy_deg": [...], "quat": [...]}
+xyz is in metres in the JSON line; roll/pitch/yaw are rotations about the FIXED x, y, z axes
+(the same convention as the 6-number target), in degrees. These are the targets sent to
+MoveIt, so they are the same in a --plan-only run and in the real move. NOTE: the robot
+model's "world" frame is not necessarily FANUC's own WORLD frame on the teach pendant (its
+origin can sit at a different height), so compare with the pendant before relying on it.
+If TF has no transform to the world frame, the poses are skipped with a warning and the
+move itself is not affected.
 
 Requirements: the ROS 2 workspace is sourced, and move_group is running (started by
 gungnir.launch.py). The reference frame (default camera_depth_optical_frame) and the TCP
@@ -78,6 +126,7 @@ link (default tcp_frame) must exist in the robot's TF tree.
 """
 
 import argparse  # reads the command-line options and numbers
+import json  # writes the machine-readable joint-angle line (GUNGNIR_JOINTS) for the Gungnir client
 import math  # sine/cosine for the angle conversion, pi for radians <-> degrees
 import sys  # sys.argv (the command line) and sys.exit (the process exit code)
 import time  # time.monotonic(): a clock that cannot jump, used for the 5 s TF wait
@@ -96,6 +145,11 @@ from tf2_ros import Buffer, TransformException, TransformListener  # reads the r
 
 # Seconds to wait between the approach move and the final move, so the arm has come to rest.
 SETTLE_SECONDS = 0.5
+# Start of the machine-readable joint-angle line. Gungnir_Client_ROS2.py searches the output for exactly this text,
+# so the two files must use the same value.
+JOINTS_TAG = "GUNGNIR_JOINTS"
+# Start of the machine-readable TCP-pose line (world frame); Gungnir_Client_ROS2.py uses the same value.
+POSE_TAG = "GUNGNIR_POSE"
 
 
 def rpy_to_quaternion(roll, pitch, yaw):
@@ -125,6 +179,23 @@ def make_pose(x, y, z, roll, pitch, yaw):
     (pose.orientation.x, pose.orientation.y,
      pose.orientation.z, pose.orientation.w) = rpy_to_quaternion(roll, pitch, yaw)
     return pose
+
+
+def quaternion_to_rpy(x, y, z, w):
+    """Convert a quaternion (x, y, z, w) back to roll, pitch, yaw (radians): the inverse of rpy_to_quaternion.
+
+    Same convention: R = Rz(yaw) * Ry(pitch) * Rx(roll), rotations about the fixed x, y and z axes. Pitch is limited
+    to -90..+90 degrees; at exactly +-90 degrees roll and yaw are not unique (gimbal lock) and one valid pair is
+    returned.
+    """
+    # Roll: rotation about x, from the y/z parts of the rotation matrix's last row.
+    roll = math.atan2(2.0 * (w * x + y * z), 1.0 - 2.0 * (x * x + y * y))
+    # Pitch: rotation about y. The argument is clamped to [-1, 1] because rounding can push it just outside, and
+    # asin would then fail.
+    pitch = math.asin(max(-1.0, min(1.0, 2.0 * (w * y - z * x))))
+    # Yaw: rotation about z, from the first column of the rotation matrix.
+    yaw = math.atan2(2.0 * (w * z + x * y), 1.0 - 2.0 * (y * y + z * z))
+    return roll, pitch, yaw
 
 
 def quat_multiply(a, b):
@@ -283,6 +354,16 @@ class CartesianPathPlanner(Node):
         reference_in_fixed = self.lookup_pose(fixed_frame, self.reference_frame)
         return pose_in_frame(pose, reference_in_fixed)
 
+    def to_frame(self, pose, from_frame, to_frame):
+        """Re-express a pose given in `from_frame` in `to_frame`, using the TF of this moment.
+
+        Raises RuntimeError if TF has no transform between the two frames within 5 seconds.
+        """
+        if from_frame == to_frame:
+            return pose
+        # Where from_frame is, seen from to_frame, right now; then the same pose expressed from there.
+        return pose_in_frame(pose, self.lookup_pose(to_frame, from_frame))
+
     def plan_cartesian_path(self, target_pose, frame=None, start_joint_state=None):
         """Ask move_group for a straight-line path to target_pose.
 
@@ -390,6 +471,71 @@ def max_joint_step_deg(trajectory):
                 for a, b in zip(p0.positions, p1.positions)), default=0.0) * 180.0 / math.pi
 
 
+def pose_report(pose, stage, frame):
+    """A TCP pose as a dict ready for JSON: {"stage", "frame", "xyz" (m), "rpy_deg" (degrees), "quat" (x y z w)}."""
+    p, q = pose.position, pose.orientation
+    roll, pitch, yaw = quaternion_to_rpy(q.x, q.y, q.z, q.w)
+    # Rounded: 0.1 mm and 0.01 degrees are far finer than the robot can place the TCP.
+    return {"stage": stage, "frame": frame,
+            "xyz": [round(v, 5) for v in (p.x, p.y, p.z)],
+            "rpy_deg": [round(math.degrees(a), 2) for a in (roll, pitch, yaw)],
+            "quat": [round(v, 6) for v in (q.x, q.y, q.z, q.w)]}
+
+
+def print_pose(pose, stage, frame):
+    """Print a TCP pose: one line for people (mm and degrees), one machine-readable line for the Gungnir client."""
+    r = pose_report(pose, stage, frame)
+    x, y, z = (v * 1000.0 for v in r["xyz"])  # metres -> millimetres for the readable line
+    roll, pitch, yaw = r["rpy_deg"]
+    print(f"[{stage}] TCP in {frame}: x {x:.1f} y {y:.1f} z {z:.1f} mm, "
+          f"roll {roll:.2f} pitch {pitch:.2f} yaw {yaw:.2f} deg")
+    print(f"{POSE_TAG} {json.dumps(r, separators=(',', ':'))}", flush=True)
+
+
+def report_poses(planner, items, from_frame, world_frame):
+    """Print the TCP poses in `items` ([(stage, pose), ...], expressed in from_frame) in the world frame.
+
+    Only a report: if TF cannot provide the world frame, a warning is logged and nothing else happens, so a missing
+    frame can never stop a move.
+    """
+    try:
+        for stage, pose in items:
+            print_pose(planner.to_frame(pose, from_frame, world_frame), stage, world_frame)
+    except RuntimeError as error:
+        planner.get_logger().warn(f"TCP poses in '{world_frame}' not reported: {error}")
+
+
+def joint_report(trajectory, stage):
+    """Joint values at the END of a planned trajectory, as a dict ready for JSON.
+
+    trajectory: the planned moveit_msgs/RobotTrajectory (what plan_and_check returns).
+    stage:      which position this is: "approach", "grasp" or "target".
+    Returns {"stage": ..., "names": [joint names], "degrees": [values]}, or None if the plan has no points.
+    """
+    jt = trajectory.joint_trajectory
+    # An empty trajectory has no end position to report.
+    if not jt.points:
+        return None
+    # The last point is where the robot will be when this move has finished. ROS stores revolute joint angles in
+    # radians; degrees (rounded to 0.01) are easier to compare with the teach pendant. All CRX joints are revolute.
+    return {"stage": stage,
+            "names": list(jt.joint_names),
+            "degrees": [round(math.degrees(v), 2) for v in jt.points[-1].positions]}
+
+
+def print_joints(trajectory, stage):
+    """Print the joint values at the end of a planned move: one line for people, one for the Gungnir client."""
+    report = joint_report(trajectory, stage)
+    if report is None:
+        return
+    # Human-readable: "[approach] Joint angles at the end of this move (deg): J1 12.30, J2 -4.50, ..."
+    pairs = ", ".join(f"{n} {d:.2f}" for n, d in zip(report["names"], report["degrees"]))
+    print(f"[{stage}] Joint angles at the end of this move (deg): {pairs}")
+    # Machine-readable: the tag, one space, then the report as compact JSON on the same line. flush=True sends the
+    # line out at once, so the client can show it while this script is still running.
+    print(f"{JOINTS_TAG} {json.dumps(report, separators=(',', ':'))}", flush=True)
+
+
 def plan_and_check(planner, pose, frame, max_joint_step, label="", start_joint_state=None):
     """Plan a straight line to `pose` and decide whether it is safe to execute.
 
@@ -446,11 +592,20 @@ def parse_args(argv):
     # Fixed frame used to pin down both points before the arm (and the wrist camera) moves.
     p.add_argument("--fixed-frame", default="base_link",
                    help="frame that does not move with the arm; used by --approach-distance (default base_link)")
+    # Frame in which the TCP poses of the approach point and the grasp are reported (the robot model's root frame).
+    p.add_argument("--world-frame", default="world",
+                   help="frame for the reported TCP poses (default world, the robot model's root frame)")
+    # Flag (no value): plan and print the joint angles, but never execute (the robot does not move).
+    p.add_argument("--plan-only", action="store_true",
+                   help="plan every move and print the joint angles at their ends, but do NOT move the robot")
     return p.parse_args(argv)
 
 
 def main():
-    """Plan the requested move, execute it if the plan is safe, and exit 0 (success) or 1 (anything else)."""
+    """Plan the requested move, execute it if the plan is safe, and exit 0 (success) or 1 (anything else).
+
+    With --plan-only nothing is executed: exit 0 means every move could be planned safely.
+    """
     # remove_ros_args drops ROS-only arguments; [1:] drops the program name.
     args = parse_args(remove_ros_args(sys.argv)[1:])
     # Only 0, 3 or 6 numbers have a meaning (see --help); stop before touching ROS or the robot otherwise.
@@ -494,18 +649,29 @@ def main():
                 f"Target in {fixed}: {fmt(target_fixed)}\n"
                 f"Approach point ({args.approach_distance * 100:.1f} cm back along the approach axis) "
                 f"in {fixed}: {fmt(approach)}")
+            # Report both TCP poses in the world frame (before planning, so they are shown even if planning fails).
+            report_poses(planner, [("approach", approach), ("grasp", target_fixed)], fixed, args.world_frame)
 
             # Plan stage 1 (from the robot's real position). Nothing moves yet.
             plan1 = plan_and_check(planner, approach, fixed, args.max_joint_step, "approach")
             plan2_check = None
             if plan1 is not None:
+                # Joint angles at the approach point (where stage 1 ends).
+                print_joints(plan1, "approach")
                 # Check stage 2 too, starting from where stage 1 is planned to end, so a target whose last
                 # centimetres cannot be reached is refused now instead of after the robot has already moved.
                 end_state = (plan1.joint_trajectory.joint_names,
                              plan1.joint_trajectory.points[-1].positions)
                 plan2_check = plan_and_check(planner, target_fixed, fixed, args.max_joint_step,
                                              "grasp (pre-check)", start_joint_state=end_state)
-            if plan1 is not None and plan2_check is not None:
+                if plan2_check is not None:
+                    # Joint angles at the grasp, as planned from the approach point's planned joints.
+                    print_joints(plan2_check, "grasp")
+            if args.plan_only:
+                # Plan-only: report whether both moves could be planned, and move nothing.
+                success = plan1 is not None and plan2_check is not None
+                print("Plan only: the robot was NOT moved.")
+            elif plan1 is not None and plan2_check is not None:
                 # Both moves look safe: run stage 1 and wait for it to finish.
                 if planner.execute_plan(plan1):
                     # Short pause so the arm has settled at the approach point.
@@ -514,6 +680,8 @@ def main():
                     # then run it.
                     plan2 = plan_and_check(planner, target_fixed, fixed, args.max_joint_step, "grasp")
                     if plan2 is not None:
+                        # The grasp joints of the move that is actually executed (replaces the pre-check values).
+                        print_joints(plan2, "grasp")
                         success = planner.execute_plan(plan2)
                     else:
                         planner.get_logger().error(
@@ -522,12 +690,22 @@ def main():
                     planner.get_logger().error("The approach move failed; the final move was not made.")
         else:
             # ---- Single move straight to the target (the original behaviour) ----
+            # Report the target TCP pose in the world frame (the target is still given in the reference frame).
+            report_poses(planner, [("target", target)], args.frame, args.world_frame)
             # Ask MoveIt for the straight-line path and check it.
             plan = plan_and_check(planner, target, args.frame, args.max_joint_step)
             if plan is not None:
+                # Joint angles at the end of the move.
+                print_joints(plan, "target")
+            if args.plan_only:
+                # Plan-only: report whether the move could be planned, and move nothing.
+                success = plan is not None
+                print("Plan only: the robot was NOT moved.")
+            elif plan is not None:
                 # Complete and smooth path: execute it.
                 success = planner.execute_plan(plan)
-        print("Execution successful:", success)
+        # In plan-only mode "successful" means "could be planned"; nothing was executed.
+        print("Planning successful:" if args.plan_only else "Execution successful:", success)
     except Exception as error:  # noqa: BLE001
         # Any unexpected error (for example no TF) is logged and counts as failure; the robot is not moved
         # by a failure that happens before execute_plan().
