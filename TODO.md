@@ -2,7 +2,12 @@
 
 ## Current Milestone: LLM-based image cropping before segmentation
 
-**Status:** 🚧 not yet started
+**Status:** 🚧 implemented and stub-tested (2026-11-30); not yet verified on hardware
+
+Verified without hardware: overlay/scene/meta/npz writers, projection math, crop selection and all fallback
+paths (empty prompt, zero detections, unreachable server, bad/tiny boxes) via a stubbed harness.
+Not verified: a live `llama-server` call from the camera machine and a real full-frame vs cropped grasp
+comparison (needs the GPU server + L515).
 
 **Goal:** Pick an object by name. The user types a prompt into the web UI (e.g. "the blue mug"); Gemma4 (via `LLM.py` and an OpenAI-compatible `llama-server`) draws a bounding box on the captured RGB frame, the image is cropped to that box, and only the cropped image is sent to the segmentation stage.
 
@@ -21,26 +26,26 @@
 ### Task Breakdown
 
 - [ ] **1. Component analysis & requirement gathering**
-  - [ ] Confirm every reader/writer of the capture arrays (overlay, `scene.json`, `input.npz`/`result.npz`, client meta) still works after cropping.
-  - [ ] Confirm the `llama-server` endpoint shape and whether the camera machine can reach it (CLI flags, not secrets — no tokens in the repo).
-- [ ] **2. LLM integration**
-  - [ ] Extend `LLM.py` `_BBOX_SCHEMA` with a `confidence` field (0–1) and add it to the system prompt and the result dict; keep `bbox_xyxy` pixel output and clamping. (The current schema returns only `label` + `box_2d` — there is no score to pick "the best" detection from.)
-  - [ ] Import `LLM.py` lazily inside the capture route (it imports `openai`, which is not a dependency of the client today); never import at module top level.
-  - [ ] Add CLI args to `main()`: `--llm-url`, `--llm-model`, `--llm-timeout`, `--no-llm`, `--llm-min-size`.
-- [ ] **3. Cropping implementation**
-  - [ ] Add a `crop_frame()` helper: crop `depth`/`rgb`/`seg_map` to `[y0:y1, x0:x1]`, return the shifted `K` (shallow-copy, never mutate in place) and the crop metadata `{x0, y0, x1, y1, label, confidence, reason}`.
-  - [ ] Guard against empty/tiny boxes (< `--llm-min-size` px on either side) → return `None` (caller falls back to full frame).
-- [ ] **4. Pipeline update**
-  - [ ] In `/api/capture`: read prompt → if non-empty and LLM enabled, call `get_bounding_boxes()` **before** acquiring `lock` (the LLM call can take seconds) → re-check state after the call → pick best detection (highest confidence; largest box as fallback) → crop → `seg_model.segment(cropped_rgb)` → save cropped npz with shifted `K` → record crop info in `meta.json`.
-  - [ ] Wrap the whole LLM step in try/except; on any failure, fall back to the full frame and log the reason.
-- [ ] **5. UI & UX enhancements**
-  - [ ] Update the prompt-box placeholder and the header comment ("saved with each capture, not used by the model yet" → "drives cropping before segmentation").
-  - [ ] Optionally show the crop box/label in the overlay for auditability.
+  - [x] Confirm every reader/writer of the capture arrays (overlay, `scene.json`, `input.npz`/`result.npz`, client meta) still works after cropping. (Verified with real cv2/plotly against a synthetic cropped run.)
+  - [ ] Confirm whether the camera machine can reach the `llama-server` (endpoint shape confirmed via `LLM.py`: OpenAI-compatible base URL + model name, `$LLM_URL`/`$LLM_MODEL`, CLI flags; reachability not verifiable without the machine).
+- [x] **2. LLM integration**
+  - [x] Extend `LLM.py` `_BBOX_SCHEMA` with a `confidence` field (0–1) and add it to the system prompt and the result dict; keep `bbox_xyxy` pixel output and clamping.
+  - [x] Import `LLM.py` lazily inside the capture route (it imports `openai`, which is not a dependency of the client today); never import at module top level.
+  - [x] Add CLI args to `main()`: `--llm-url`, `--llm-model`, `--llm-timeout`, `--no-llm`, `--llm-min-size`.
+- [x] **3. Cropping implementation**
+  - [x] Add a `crop_frame()` helper: crop `depth`/`rgb`/`seg_map` to `[y0:y1, x0:x1]`, return the shifted `K` (shallow-copy, never mutate in place) and the crop metadata `{x0, y0, x1, y1, label, confidence, reason}`.
+  - [x] Guard against empty/tiny boxes (< `--llm-min-size` px on either side) → return `None` (caller falls back to full frame).
+- [x] **4. Pipeline update**
+  - [x] In `/api/capture`: read prompt → if non-empty and LLM enabled, call `get_bounding_boxes()` **before** acquiring `lock` (the LLM call can take seconds) → re-check state after the call → pick best detection (highest confidence; largest box as fallback) → crop → `seg_model.segment(cropped_rgb)` → save cropped npz with shifted `K` → record crop info in `meta.json`.
+  - [x] Wrap the whole LLM step in try/except; on any failure, fall back to the full frame and log the reason.
+- [x] **5. UI & UX enhancements**
+  - [x] Update the prompt-box placeholder and the header comment ("saved with each capture, not used by the model yet" → "drives cropping before segmentation").
+  - [x] Optionally show the crop box/label in the overlay for auditability. (Label + confidence drawn under the caption; summary line in the UI.)
 - [ ] **6. Validation & testing**
-  - [ ] Projection test: a known 3D point projects to the same cropped pixel before/after the `K` shift.
-  - [ ] Stubbed-LLM capture test: crop applied, `input.npz` contains cropped arrays with shifted `K`, `meta.json` records the crop.
-  - [ ] Full-frame vs cropped comparison on a saved frame: grasps still found, scores in a sane range.
-  - [ ] Confirm empty prompt / zero detections / unreachable server all fall back to the full frame cleanly (no crash, no hung capture).
+  - [x] Projection test: a known 3D point projects to the same cropped pixel before/after the `K` shift.
+  - [x] Stubbed-LLM capture test: crop applied, `input.npz` contains cropped arrays with shifted `K`, `meta.json` records the crop.
+  - [ ] Full-frame vs cropped comparison on a saved frame: grasps still found, scores in a sane range. (Needs the GPU server + FastSAM; blocked without hardware.)
+  - [x] Confirm empty prompt / zero detections / unreachable server all fall back to the full frame cleanly (no crash, no hung capture).
 
 ### Out of scope (do not do without explicit request)
 

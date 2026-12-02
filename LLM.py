@@ -35,8 +35,10 @@ _BBOX_SCHEMA = {
                         "minItems": 4,
                         "maxItems": 4,
                     },
+                    # Confidence in 0..1 that the box tightly fits the requested object.
+                    "confidence": {"type": "number", "minimum": 0.0, "maximum": 1.0},
                 },
-                "required": ["label", "box_2d"],
+                "required": ["label", "box_2d", "confidence"],
             },
         }
     },
@@ -45,9 +47,10 @@ _BBOX_SCHEMA = {
 
 _SYSTEM_PROMPT = (
     "You are an object detector. The user will request that you should grab an object. Return ONLY JSON of a bounding box around the requested object"
-    '{"detections": [{"label": str, "box_2d": [y_min, x_min, y_max, x_max]}]}. '
+    '{"detections": [{"label": str, "box_2d": [y_min, x_min, y_max, x_max], "confidence": float}]}. '
     "Coordinates are integers normalized to 0-1000 relative to image height (y) "
-    "and width (x). Return an empty list if nothing matches."
+    "and width (x). Return an empty list if nothing matches. "
+    '"confidence" is a single number from 0.0 to 1.0: how confident you are that the box tightly fits the requested object.'
 )
 
 
@@ -104,7 +107,8 @@ def get_bounding_boxes(
             {
               "label": str,
               "box_2d": [y_min, x_min, y_max, x_max],   # raw 0-1000 model output
-              "bbox_xyxy": [x_min, y_min, x_max, y_max] # pixel coords in `image`
+              "bbox_xyxy": [x_min, y_min, x_max, y_max],  # pixel coords in `image`
+              "confidence": float                      # 0..1, or 0.5 if the model omitted it
             }
     """
     h, w = image.shape[:2]
@@ -144,17 +148,28 @@ def get_bounding_boxes(
 
     results = []
     for det in detections:
-        box = det.get("box_2d") or det.get("bbox")
-        if not box or len(box) != 4:
+        if not isinstance(det, dict):
             continue
-        y0, x0, y1, x1 = (float(v) for v in box)
+        box = det.get("box_2d") or det.get("bbox")
+        if not isinstance(box, (list, tuple)) or len(box) != 4:
+            continue
+        try:
+            y0, x0, y1, x1 = (float(v) for v in box)
+        except (TypeError, ValueError):
+            continue
         # Normalize ordering and clamp to image bounds.
         x_min, x_max = sorted((x0 / 1000 * w, x1 / 1000 * w))
         y_min, y_max = sorted((y0 / 1000 * h, y1 / 1000 * h))
+        try:
+            confidence = float(det.get("confidence", 0.5))
+        except (TypeError, ValueError):
+            confidence = 0.5
+        confidence = min(1.0, max(0.0, confidence))
         results.append(
             {
                 "label": det.get("label", ""),
                 "box_2d": [y0, x0, y1, x1],
+                "confidence": confidence,
                 "bbox_xyxy": [
                     int(round(max(0, min(w, x_min)))),
                     int(round(max(0, min(h, y_min)))),

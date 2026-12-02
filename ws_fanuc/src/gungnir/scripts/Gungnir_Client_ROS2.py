@@ -6,8 +6,9 @@
 Start ContactGraspnet_Server.py on the GPU computer first (it prints this exact command). To view the page
 from your own computer: ssh -L 8000:localhost:8000 <user>@<camera-computer>, then browse to http://localhost:8000.
 
-The page shows the live RGB and depth streams, a prompt box (saved with each capture, not used by the model
-yet), and a Capture & Run button. The model output appears next to the stream and in a separate output window
+The page shows the live RGB and depth streams, a prompt box (drives image cropping before segmentation:
+the LLM locates the named object in the RGB frame and only the cropped image is sent to the model), and a
+Capture & Run button. The model output appears next to the stream and in a separate output window
 (http://localhost:8000/?view=results) that follows the latest result.
 
 Grasp approval and robot motion: after every result the client picks the highest-scoring grasp, draws it in
@@ -667,6 +668,61 @@ class SegmentationModel:
 
 
 # ======================================================================================
+# LLM-driven cropping (prompt -> bounding box -> crop before segmentation)
+# ======================================================================================
+def _find_llm_module():
+    """Find LLM.py next to this script or in any of its parent folders, and import it.
+
+    The import is deliberately lazy (it is done inside the capture route, not at module top level): LLM.py
+    imports `openai`, which is not a dependency of this client, and importing it at module load would make
+    the client crash on startup on machines without it. Returns the module, or None if it cannot be imported
+    (the caller then falls back to the full frame).
+    """
+    for parent in (ROOT, *ROOT.parents):
+        candidate = parent / "LLM.py"
+        if candidate.is_file():
+            if str(parent) not in sys.path:
+                sys.path.insert(0, str(parent))
+            try:
+                import LLM  # noqa: PLC0415 - intentionally lazy
+                return LLM
+            except Exception as exc:  # missing openai, syntax error, etc.
+                print(f"[crop] LLM.py could not be imported: {exc!s}", file=sys.stderr)
+                return None
+    print("[crop] LLM.py not found next to the client (searched upward from this script)", file=sys.stderr)
+    return None
+
+
+def crop_frame(depth, rgb, seg_map, K, box, min_size: int):
+    """Crop depth / rgb (/ seg_map) to the box and return the arrays plus a corrected camera matrix.
+
+    `box` is [x0, y0, x1, y1] in pixels of the ORIGINAL (uncropped) frame, already clamped by the LLM step.
+    The new K is a shallow copy of the original with the principal point shifted into the crop origin
+    (cx - x0, cy - y0) and fx/fy unchanged. Returns None when either side of the box is smaller than
+    `min_size` pixels. Never mutates the inputs; the caller keeps the originals and only assigns the
+    cropped values.
+    """
+    x0, y0, x1, y1 = (int(round(v)) for v in box)
+    height, width = rgb.shape[:2]
+    # Clamp the box to the frame so a buggy model can only ever remove pixels.
+    x0, x1 = max(0, min(x0, width)), max(0, min(x1, width))
+    y0, y1 = max(0, min(y0, height)), max(0, min(y1, height))
+    if x1 - x0 < min_size or y1 - y0 < min_size:
+        return None
+    # New camera matrix: same intrinsics, principal point shifted by the crop offset.
+    K_new = np.array(K, dtype=np.float64, copy=True)
+    K_new[0, 2] -= x0
+    K_new[1, 2] -= y0
+    return {
+        "depth": depth[y0:y1, x0:x1].astype(np.float32, copy=False),
+        "rgb": rgb[y0:y1, x0:x1],
+        "seg_map": seg_map[y0:y1, x0:x1] if seg_map is not None else None,
+        "K": K_new,
+        "x0": x0, "y0": y0, "x1": x1, "y1": y1,
+    }
+
+
+# ======================================================================================
 # Grasp pose -> robot target (used for the "Proposed robot move")
 # ======================================================================================
 def rotation_to_rpy(rot: np.ndarray):
@@ -742,10 +798,12 @@ def overlay_segmentation(img, segmap):
     return img
 
 
-def draw_overlay(rgb, grasps, scores, K, gripper_points, segments, segmap=None, best_index=None) -> bytes:
+def draw_overlay(rgb, grasps, scores, K, gripper_points, segments, segmap=None, best_index=None, crop=None) -> bytes:
     """Grasp wireframes projected onto the captured RGB image (JPEG bytes).
 
     best_index: index (into `grasps`) of the grasp proposed to the robot; it is drawn last, thicker, in magenta.
+    crop: optional dict with the applied crop ({"label", "confidence"}); when present, a line under the
+        caption names the cropped object and its confidence.
     """
     # OpenCV draws in BGR, so convert the RGB image (this also makes a copy, leaving the original untouched).
     img = cv2.cvtColor(np.ascontiguousarray(rgb), cv2.COLOR_RGB2BGR)
@@ -799,6 +857,12 @@ def draw_overlay(rgb, grasps, scores, K, gripper_points, segments, segmap=None, 
     # Draw it twice: a thick black outline first, then thin white text on top, so it is readable on any background.
     cv2.putText(img, label, (10, 24), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 0), 3, cv2.LINE_AA)
     cv2.putText(img, label, (10, 24), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 1, cv2.LINE_AA)
+    # Optional second line: the applied crop (object name and confidence).
+    if crop and crop.get("label"):
+        conf = crop.get("confidence")
+        crop_label = f"crop: {crop['label']}" + (f" ({conf:.2f})" if isinstance(conf, (int, float)) else "")
+        cv2.putText(img, crop_label, (10, 44), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 0, 0), 3, cv2.LINE_AA)
+        cv2.putText(img, crop_label, (10, 44), cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 200, 0), 1, cv2.LINE_AA)
     # Encode the finished image as a high-quality JPEG and return its bytes.
     return cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 88])[1].tobytes()
 
@@ -912,8 +976,17 @@ def build_views(run_dir: Path) -> dict:
 
     # Make the 2D overlay and save it as a JPEG file: grasps drawn on the captured RGB image, with the segmentation
     # map (captured["seg_map"], saved in input.npz at capture time) blended in underneath. The best grasp is magenta.
+    # When the frame was cropped before capture, the overlay shows the crop label as well.
+    crop = None
+    meta_path = run_dir / "meta.json"
+    if meta_path.is_file():
+        try:
+            crop = (json.loads(meta_path.read_text()) or {}).get("crop")
+        except Exception:
+            crop = None
     (run_dir / "overlay.jpg").write_bytes(
-        draw_overlay(captured["rgb"], grasps, scores, captured["K"], gp, seg, captured["seg_map"], best_index))
+        draw_overlay(captured["rgb"], grasps, scores, captured["K"], gp, seg, captured["seg_map"], best_index,
+                     crop=crop if (crop and crop.get("applied")) else None))
     # Make the 3D scene description and save it as JSON text (the best grasp is a separate magenta layer).
     (run_dir / "scene.json").write_text(
         scene_figure_json(result["pc_full"], result["pc_colors"], grasps, scores, gp, seg, best_index=best_index))
@@ -1082,6 +1155,63 @@ def create_app(feed: CameraFeed, server: ServerLink, state: dict, args) -> Flask
     def capture():
         # Read the prompt text from the JSON body (empty if absent); limit it to 2000 characters.
         prompt = str((request.get_json(silent=True) or {}).get("prompt", ""))[:2000]
+        # Grab the latest camera frame BEFORE the LLM call: the call can take seconds, so it must not
+        # happen inside the capture lock (and the box coordinates are only valid for THIS frame).
+        frame = feed.snapshot()
+        # No frame yet: HTTP 503 Service Unavailable.
+        if frame is None:
+            return jsonify(error="No camera frame available yet."), 503
+        depth, rgb, K = frame
+        # Best-effort check so the LLM is not called while a move is running (re-checked under the lock).
+        with move_lock:
+            pre_moving = state["proposal"] is not None and state["proposal"]["status"] == "running"
+        if pre_moving:
+            return jsonify(error="The robot is moving. Wait until the move has finished."), 409
+
+        # ---- LLM-driven crop selection (optional; falls back to the full frame) ----
+        # The prompt names the object to crop to (e.g. "the blue mug"). The LLM returns normalized
+        # bounding boxes; we keep only the best one (highest confidence, ties broken by larger area).
+        detection = None  # {"label", "confidence", "box": [x0, y0, x1, y1]} or None
+        crop_reason = None
+        if not prompt.strip():
+            crop_reason = "empty prompt"
+        elif args.no_llm:
+            crop_reason = "llm disabled (--no-llm)"
+        else:
+            try:
+                llm = _find_llm_module()
+                if llm is None:
+                    crop_reason = "llm unavailable"
+                else:
+                    detections = llm.get_bounding_boxes(rgb, prompt.strip(),
+                                                        server_url=args.llm_url,
+                                                        model=args.llm_model,
+                                                        timeout=args.llm_timeout)
+                    valid = []
+                    for det in detections or []:
+                        box = det.get("bbox_xyxy")
+                        if not box or len(box) != 4:
+                            continue
+                        x0, y0, x1, y1 = box
+                        try:
+                            x0, y0, x1, y1 = float(x0), float(y0), float(x1), float(y1)
+                        except (TypeError, ValueError):
+                            continue
+                        if x1 <= x0 or y1 <= y0:
+                            continue
+                        valid.append({"label": str(det.get("label", "")),
+                                      "confidence": float(det.get("confidence", 0.5)),
+                                      "box": [x0, y0, x1, y1]})
+                    if not valid:
+                        crop_reason = "no detections"
+                    else:
+                        # Highest confidence first; break ties by larger box area.
+                        detection = max(valid,
+                                        key=lambda d: (d["confidence"],
+                                                       (d["box"][2] - d["box"][0]) * (d["box"][3] - d["box"][1])))
+            except Exception as exc:  # server unreachable, openai error, JSON parse error, ...
+                crop_reason = f"llm error: {type(exc).__name__}: {exc!s}"
+
         with lock:
             # Refuse (HTTP 409 Conflict) if a capture is running or the model is not ready.
             if state["pending"] is not None or server.state != "ready":
@@ -1092,16 +1222,30 @@ def create_app(feed: CameraFeed, server: ServerLink, state: dict, args) -> Flask
                 moving = state["proposal"] is not None and state["proposal"]["status"] == "running"
             if moving:
                 return jsonify(error="The robot is moving. Wait until the move has finished."), 409
-            # Grab the latest camera frame.
-            frame = feed.snapshot()
-            # No frame yet: HTTP 503 Service Unavailable.
-            if frame is None:
-                return jsonify(error="No camera frame available yet."), 503
-            depth, rgb, K = frame
-            # TODO: Add image cropping based on "prompt"
 
-            # Segment the RGB image so the model can tell which regions belong to different objects.
-            seg_map = seg_model.segment(rgb)
+            # Crop the frame to the selected box (or fall back to the full frame).
+            depth_use, rgb_use, K_use = depth, rgb, K
+            if detection is not None:
+                cropped = crop_frame(depth, rgb, None, K, detection["box"], args.llm_min_size)
+                if cropped is not None:
+                    depth_use, rgb_use, K_use = cropped["depth"], cropped["rgb"], cropped["K"]
+                    crop_meta = {"applied": True,
+                                "x0": cropped["x0"], "y0": cropped["y0"],
+                                "x1": cropped["x1"], "y1": cropped["y1"],
+                                "label": detection["label"], "confidence": detection["confidence"],
+                                "reason": None}
+                else:
+                    x0, y0, x1, y1 = detection["box"]
+                    crop_meta = {"applied": False, "x0": None, "y0": None, "x1": None, "y1": None,
+                                "label": detection["label"], "confidence": detection["confidence"],
+                                "reason": f"box too small ({x1 - x0:.0f}x{y1 - y0:.0f}px, "
+                                          f"minimum {args.llm_min_size}px)"}
+            else:
+                crop_meta = {"applied": False, "x0": None, "y0": None, "x1": None, "y1": None,
+                            "label": None, "confidence": None, "reason": crop_reason}
+
+            # Segment the (possibly cropped) RGB image so the model can tell which regions belong to different objects.
+            seg_map = seg_model.segment(rgb_use)
             # Run id = current date and time, e.g. 20261017-143005.
             run_id = time.strftime("%Y%m%d-%H%M%S")
             run_dir, n = out_root / run_id, 1
@@ -1113,10 +1257,12 @@ def create_app(feed: CameraFeed, server: ServerLink, state: dict, args) -> Flask
             # Create the run's folder (and parents).
             run_dir.mkdir(parents=True)
             # Same keys as Odin.py's input_pc.npz, so inference.py can be pointed at any saved run.
-            np.savez(run_dir / "input.npz", depth=depth.astype(np.float32), K=K.astype(np.float32), rgb=rgb, seg_map=seg_map)
+            np.savez(run_dir / "input.npz", depth=depth_use.astype(np.float32), K=K_use.astype(np.float32),
+                     rgb=rgb_use, seg_map=seg_map)
             # Information saved alongside the capture.
             meta = {"id": run_id, "prompt": prompt, "captured_at": time.strftime("%Y-%m-%d %H:%M:%S"),
-                    "z_range": [args.min_depth, args.max_depth], "forward_passes": server.forward_passes}
+                    "z_range": [args.min_depth, args.max_depth], "forward_passes": server.forward_passes,
+                    "crop": crop_meta}
             # Write it as indented JSON.
             (run_dir / "meta.json").write_text(json.dumps(meta, indent=2))
             # Keep it in memory too, so the result handler can reuse it.
@@ -1234,7 +1380,7 @@ def make_callbacks(state: dict, out_root: Path, args):
             meta = state["meta"].get(run_id, {})
             # The summary the web page shows for the newest result.
             result = {"id": run_id, "prompt": meta.get("prompt", ""), "captured_at": meta.get("captured_at", ""),
-                      "seconds": info.get("seconds"), **summary}
+                      "seconds": info.get("seconds"), "crop": meta.get("crop"), **summary}
             # Publish it so /api/status reports it.
             state["latest"] = result
             # Update meta.json on disk with the result numbers as well (this now includes the best grasp's pose).
@@ -1273,6 +1419,18 @@ def main():
     parser.add_argument("--output-dir", default=str(ROOT / "output" / "runs"))
     # Frame rate of the live view.
     parser.add_argument("--stream-fps", type=float, default=15, help="live-view rate; lower it over a slow link")
+    # LLM-driven cropping (optional): the prompt box names the object to crop to; only the cropped image is
+    # sent to the segmentation/inference stage. Any failure falls back to the full frame.
+    parser.add_argument("--llm-url", default=os.environ.get("LLM_URL", "http://localhost:8080"),
+                        help="OpenAI-compatible llama-server base URL (default: $LLM_URL or http://localhost:8080)")
+    parser.add_argument("--llm-model", default=os.environ.get("LLM_MODEL", "gemma-4"),
+                        help="model name sent to the server (default: $LLM_MODEL or gemma-4)")
+    parser.add_argument("--llm-timeout", type=float, default=120.0,
+                        help="seconds to wait for one LLM call (default: 120)")
+    parser.add_argument("--no-llm", action="store_true",
+                        help="disable LLM-based cropping; capture the full frame (the prompt is still saved)")
+    parser.add_argument("--llm-min-size", type=int, default=64,
+                        help="minimum crop box side in pixels; a smaller box falls back to the full frame")
     # Flag (no value): swap the red and blue channels.
     parser.add_argument("--swap-rb", action="store_true", help="flip red/blue if the live colours look wrong")
     # --- robot motion (all of these only matter after the user approves a proposed move) ---
@@ -1305,6 +1463,12 @@ def main():
     # The planner expects a speed scaling factor in (0, 1]; reject anything else before the page starts.
     if not 0.0 < args.move_speed <= 1.0:
         parser.error("--move-speed must be greater than 0 and at most 1")
+    # The LLM call must be bounded; reject anything that would hang or skip timeout handling.
+    if args.llm_timeout <= 0:
+        parser.error("--llm-timeout must be greater than 0")
+    # The minimum box side must at least be one pixel; below that the crop would be a mistake.
+    if args.llm_min_size < 1:
+        parser.error("--llm-min-size must be at least 1")
     # The planner accepts 0 to 0.5 m; reject anything else here so the mistake shows at start-up.
     if not 0.0 <= args.approach_distance <= 0.5:
         parser.error("--approach-distance must be between 0 and 0.5 metres")
@@ -1464,7 +1628,7 @@ INDEX_HTML = r"""<!doctype html>
   <section class="live-only" id="controls">
     <h2>Capture</h2>
     <div class="controls">
-      <input id="prompt" type="text" maxlength="2000" placeholder="Prompt (saved with each capture; not used by the model yet)">
+      <input id="prompt" type="text" maxlength="2000" placeholder="Prompt: the object to crop to, e.g. 'the blue mug' (optional)">
       <!-- Starts disabled; the JavaScript enables it when the camera and model are both ready -->
       <button id="capture" disabled>Capture &amp; run</button>
       <button id="restart" class="secondary" title="Restart the model on the GPU computer (use after a CUDA error)">Restart model</button>
@@ -1614,8 +1778,12 @@ INDEX_HTML = r"""<!doctype html>
     shownResult = r.id;
     const best = r.best_score == null ? 'n/a' : r.best_score.toFixed(3);
     // Summary line: time, grasp count, best score, inference time, and the prompt if there is one.
+    const cropTxt = r.crop ? (r.crop.applied
+                               ? ` | cropped: ${r.crop.label}${typeof r.crop.confidence === 'number' ? ` (${r.crop.confidence.toFixed(2)})` : ''}`
+                               : ` | crop skipped: ${r.crop.reason}`)
+                            : '';
     $('meta').textContent = `${r.captured_at} | ${r.num_grasps} grasps | best score ${best} | inference ${r.seconds}s` +
-                            (r.prompt ? ` | prompt: ${r.prompt}` : '');
+                            (r.prompt ? ` | prompt: ${r.prompt}` : '') + cropTxt;
     // Changing the image address makes the browser download the new overlay picture.
     $('overlay').src = `/api/result/${r.id}/overlay.jpg`;
     try {

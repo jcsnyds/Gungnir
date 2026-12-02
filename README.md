@@ -533,9 +533,21 @@ Pass these through the launch file, e.g. `client_args:="--min-score 0.3 --move-s
 | `--stream-fps` | `15` | live-view frame rate |
 | `--swap-rb` | off | swap red and blue in the live view |
 | `--output-dir` | `scripts/output/runs` | where captures are saved |
+| `--llm-url` | `$LLM_URL` or `http://localhost:8080` | OpenAI-compatible `llama-server` base URL for object detection |
+| `--llm-model` | `$LLM_MODEL` or `gemma-4` | model name sent to the server |
+| `--llm-timeout` | `120.0` | seconds to wait for one LLM call |
+| `--llm-min-size` | `64` | minimum crop box side in pixels; a smaller box falls back to the full frame |
+| `--no-llm` | off | disable LLM-based cropping (capture the full frame; the prompt is still saved) |
 
-A second results window is at `http://localhost:8000/?view=results`. The prompt box is saved with each capture but
-not used by the model yet.
+A second results window is at `http://localhost:8000/?view=results`.
+
+The prompt box names the object to pick (e.g. "the blue mug"). Before a capture, the client asks Gemma 4 (via `LLM.py`
+and your `llama-server`) to draw a bounding box on the current frame, then crops the RGB/depth image to that box,
+shifts the camera matrix accordingly and sends only the cropped image to the segmentation stage. If the prompt is
+empty, the server is unreachable, or no usable box comes back, the full frame is captured and the reason is recorded
+in `meta.json` (`crop.applied`, `crop.reason`). Cropping is an optimization only — it never fails a capture. The
+live stream is never cropped (per-frame LLM calls are too slow). Only the capture path is cropped, and grasp poses
+are always worked with the cropped camera frame.
 
 ### Launch arguments
 
@@ -614,7 +626,7 @@ Gungnir/
 ├── ContactGraspnet_Server.py    # GPU computer: grasp server
 ├── contact_graspnet/            # NVIDIA Contact-GraspNet (code + checkpoint)
 ├── IntelRealsense_Driver/       # L515 driver (python/l515.py) and its installer
-├── LLM.py                       # experiment: find objects by name with Gemma 4 (not connected yet)
+├── LLM.py                       # find objects by name with Gemma 4 (drives capture-time cropping)
 ├── CAD/                         # gripper CAD files
 ├── Sample Images/, output/, results/   # example captures and results
 ├── Archive/                     # older versions from before ROS 2
@@ -644,7 +656,7 @@ Gungnir/
 | Best grasp, approval, two-step approach move | ✅ working in simulation |
 | Moving the real robot | 🚧 not yet verified |
 | Closing the gripper after reaching the grasp | 🚧 not yet implemented |
-| Picking an object by name (prompt box, `LLM.py`) | 🚧 not yet connected |
+| Picking an object by name (prompt box, `LLM.py`) | 🚧 implemented, not yet verified on hardware |
 
 ## Acknowledgements
 
