@@ -19,6 +19,12 @@ expressed in --move-frame. The planner script itself is NOT modified. A proposal
 it expires after --approval-timeout seconds, because the camera may be mounted on the robot and a grasp pose is
 only valid for the arm position at the moment of capture.
 
+Gripper: an approved move is a whole pick. The client opens the pneumatic gripper (gripper_node.py open), runs
+the planner to the approach point and the grasp, closes the gripper (gripper_node.py close), and backs out
+--retreat-distance metres along the tool's approach axis (a second, relative planner run in the tool frame). Each
+step runs only if the one before it succeeded. The Gripper panel's Open / Close buttons switch the gripper by hand
+(disabled while a pick runs). --no-gripper turns all of this off and restores the plain move.
+
 Architecture: this process owns the camera and the FastSAM segmentation model and never imports TensorFlow.
 Each capture is uploaded over HTTP to ContactGraspnet_Server (which keeps the model loaded on the GPU
 computer); the result is downloaded and drawn here. The camera can only be opened by one process: stop Odin.py
@@ -66,9 +72,34 @@ ACTIVE_PLANNERS_LOCK and stop_active_planners(); run_move() registers its proces
 "must kill Gazebo before the next run" was a left-over Gazebo server, which gungnir.launch.py now cleans up.)
 Claude checked the file with py_compile and ran stop_active_planners() against stand-in processes; it has NOT
 run the client with ROS 2, a camera, the model server or a robot.
+Claude (Anthropic; Claude Opus 5.5 via claude.ai), November 2026, added the pneumatic gripper at the author's
+request (gripper on the CRX's 8-pin end-effector connector, two robot outputs, no sensors; full automatic pick
+plus manual buttons). An approved move is now a whole pick: open the gripper -> approach point -> grasp point ->
+close the gripper -> retreat --retreat-distance back along the tool's approach axis. The gripper is switched by
+running gripper_node.py (next to this file) as a one-shot command, the same way the planner is run. New: the
+--gripper-script, --no-gripper, --retreat-distance and --gripper-timeout options; run_gripper(),
+run_planner_process() and planner_command(); run_move() rewritten as the five-step pick; the /api/gripper/<action>
+route; the "gripper" entry of /api/status; the Gripper panel (Open / Close buttons) in the page; the pick
+description in the approval panel; MOVE_LOG_LINES raised from 40 to 80 (a pick prints more lines).
+Claude ran run_move(), run_gripper() and the /api/gripper route with stand-in modules for ROS, torch, OpenCV and
+FastSAM and stand-in gripper/planner scripts (success, gripper failure, planner failure and retreat failure, plus
+the busy/refusal rules). It has NOT run the client with ROS 2, a camera, the model server, the robot or the gripper.
+Claude (Anthropic; Claude Opus 5.5 via claude.ai), December 2026, added the joint angles and TCP poses at the
+author's request: the approval panel now shows, for the approach point and for the grasp (final position), the TCP's
+position (mm) and orientation (roll/pitch/yaw, degrees) in the robot's world frame and the robot's joint angles
+(degrees). As soon as a grasp is proposed, preview_joints() runs Cartesian_Path_Planner.py with --plan-only (plans,
+never moves) and reads its "GUNGNIR_JOINTS" and "GUNGNIR_POSE" lines; during the real move the values the planner
+actually uses replace the preview. New: JOINTS_TAG, POSE_TAG, PREVIEW_TIMEOUT, parse_planner_line(),
+record_plan_value(), append_log(), build_planner_command(), grasp_numbers(), run_planner_lines() and
+preview_joints() at module level (the planner helpers moved out of create_app() so the preview can use them;
+planner_command() and run_planner_process() are now thin wrappers); the joints / poses / plan_source / preview
+fields of a proposal; the --no-joint-preview option; the two tables (renderJoints(), #move-joints) in the page.
+Claude tested these with stand-in modules and a stand-in planner script (preview, real-move values replacing the
+preview, a late preview line, a failed preview, --no-joint-preview, malformed lines, the page script's syntax and
+the rendered tables); it has NOT run them with ROS 2 or MoveIt.
 Reviewed and tested by: Ryan Poliquin (revisions up to and including the ROS 2 camera change). The
-grasp-approval / robot-motion revision and the approach-move addition have NOT yet been reviewed or tested by
-the author.
+grasp-approval / robot-motion revision, the approach-move addition, the gripper/pick revision and the joint-angle
+revision have NOT yet been reviewed or tested by the author.
 """
 
 # Store type annotations as text instead of evaluating them when the file is loaded, so annotations such as
@@ -121,8 +152,9 @@ BEST_BGR = (255, 0, 255)
 # Maximum seconds the planner subprocess may run (the planner has its own internal timeouts that add up to
 # roughly 170 s; this is a safety net that kills a hung process).
 MOVE_TIMEOUT = 300
-# How many of the planner's output lines are kept and shown in the page.
-MOVE_LOG_LINES = 40
+# How many of the planner's (and gripper's) output lines are kept and shown in the page. A full pick runs the
+# gripper twice and the planner twice, so this is larger than one planner run needs.
+MOVE_LOG_LINES = 80
 # Planner processes that are running right now (normally zero or one). run_move() adds its process here and
 # removes it when it ends, so that the client can stop a planner that is still running when the client itself is
 # closed; without this the planner would keep running on its own after the web page is gone.
@@ -161,6 +193,185 @@ def stop_active_planners(grace: float = 3.0) -> None:
         if proc.poll() is None:
             proc.kill()
             proc.wait(timeout=5.0)
+
+
+# ---- joint angles and TCP poses reported by the planner -------------------------------------------------------------
+# For every move it plans, Cartesian_Path_Planner.py prints one line "GUNGNIR_JOINTS {json}" with the joint angles
+# (degrees) at the END of that move, and, before planning, one line "GUNGNIR_POSE {json}" per target with the TCP's
+# position (m) and orientation (roll/pitch/yaw, degrees) in the robot's world frame. Both tags must match JOINTS_TAG
+# and POSE_TAG in Cartesian_Path_Planner.py.
+JOINTS_TAG = "GUNGNIR_JOINTS"
+POSE_TAG = "GUNGNIR_POSE"
+# Maximum seconds for the plan-only preview (planning only, normally a few seconds; this only stops a hung run).
+PREVIEW_TIMEOUT = 90
+
+
+def parse_planner_line(line):
+    """Read one planner output line. Returns (kind, stage, value) for a joint-angle or pose line, otherwise None.
+
+    kind "joints": value = [{"name": joint name, "deg": angle in degrees}, ...] in the planner's joint order.
+    kind "pose":   value = {"frame": frame name, "xyz": [x, y, z] in metres, "rpy_deg": [roll, pitch, yaw] degrees}.
+    stage: "approach" (the approach point) or "grasp" (the final position at the grasp).
+    Anything malformed is ignored (None), so a strange line can never break a move.
+    """
+    text = line.strip()
+    # Which kind of line is it? Anything else is ordinary planner output.
+    for kind, tag in (("joints", JOINTS_TAG), ("pose", POSE_TAG)):
+        if text.startswith(tag + " "):
+            break
+    else:
+        return None
+    try:
+        report = json.loads(text[len(tag) + 1:])
+        stage = str(report["stage"])
+        if kind == "joints":
+            names = [str(n) for n in report["names"]]
+            degrees = [float(d) for d in report["degrees"]]
+            if not names or len(names) != len(degrees):
+                return None
+            value = [{"name": n, "deg": d} for n, d in zip(names, degrees)]
+        else:
+            xyz = [float(v) for v in report["xyz"]]
+            rpy = [float(v) for v in report["rpy_deg"]]
+            if len(xyz) != 3 or len(rpy) != 3:
+                return None
+            value = {"frame": str(report["frame"]), "xyz": xyz, "rpy_deg": rpy}
+    except (ValueError, KeyError, TypeError):
+        return None
+    # "target" = the end of a single move without an approach point; for the grasp move that end IS the grasp.
+    if stage == "target":
+        stage = "grasp"
+    if stage not in ("approach", "grasp"):
+        return None
+    return kind, stage, value
+
+
+def record_plan_value(proposal, lock, kind, stage, value, source):
+    """Store a joint-angle list or a TCP pose in a proposal (shown in the approval panel).
+
+    kind:   "joints" (stored in proposal["joints"]) or "pose" (stored in proposal["poses"]).
+    source: "preview" = from the plan-only run before approval; "move" = from the run that moves the robot.
+    Values from the real move always win: once one has arrived, a late preview line can no longer overwrite it.
+    """
+    key = "joints" if kind == "joints" else "poses"
+    with lock:
+        if source == "preview" and proposal["plan_source"] == "move":
+            return
+        if source == "move" and proposal["plan_source"] != "move":
+            # First value from the real move: drop ALL preview values, so the panel never mixes the two runs.
+            proposal["joints"], proposal["poses"] = {}, {}
+            proposal["plan_source"] = "move"
+        elif proposal["plan_source"] is None:
+            proposal["plan_source"] = source
+        # A later line for the same stage replaces the earlier one (the planner re-plans the grasp move from the
+        # robot's real position just before running it, and prints the executed values last).
+        proposal[key][stage] = value
+
+
+def append_log(proposal, lock, line):
+    """Append one line to the proposal's log (shown under "Cartesian planner output" in the page)."""
+    with lock:
+        proposal["log"] = (proposal["log"] + [line.rstrip()])[-MOVE_LOG_LINES:]
+
+
+def build_planner_command(args, numbers, frame, approach=False, plan_only=False):
+    """Command line for one run of Cartesian_Path_Planner.py.
+
+    numbers:   the planner's numbers as text: six (x y z roll pitch yaw, absolute) or three (dx dy dz, relative).
+    frame:     the TF frame the numbers are expressed in (--frame).
+    approach:  True = add the approach-move options (only used for the move to the grasp).
+    plan_only: True = add --plan-only: plan and print the joint angles, but do not move the robot.
+    """
+    cmd = [sys.executable, str(args.planner_script), *numbers,
+           "--frame", frame, "--eef", args.move_eef,
+           "--group", args.move_group, "--speed", str(args.move_speed)]
+    # Approach move: tell the planner to stop this many metres short of the grasp (along the approach axis)
+    # before the final move. --fixed-frame is a frame that does not move with the arm, in which the planner
+    # pins both points down before the wrist camera moves. 0 leaves the planner's single straight move.
+    if approach and args.approach_distance > 0.0:
+        cmd += ["--approach-distance", f"{args.approach_distance:.4f}", "--fixed-frame", args.move_fixed_frame]
+    if plan_only:
+        cmd.append("--plan-only")
+    return cmd
+
+
+def grasp_numbers(proposal):
+    """The six planner numbers (x y z roll pitch yaw) of a proposal's grasp, as text.
+
+    Fixed-point text (.6f): the planner's argparse would mistake exponent notation such as "-1e-05" for an option.
+    """
+    return [f"{v:.6f}" for v in (*proposal["position"], *proposal["rpy"])]
+
+
+def run_planner_lines(cmd, on_line, timeout=MOVE_TIMEOUT):
+    """Run one planner process and pass each output line to on_line(line) as it arrives. Returns its exit code.
+
+    0 = success, > 0 = the planner reported a failure, < 0 = it was stopped by a signal (e.g. the time limit).
+    Raises OSError if the process cannot be started at all.
+    """
+    # Start the planner. stderr is merged into stdout because ROS 2 loggers write to stderr and we want
+    # both in one log. It inherits this process's environment, so the sourced ROS 2 setup applies to it too.
+    proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
+    # Remember the running planner, so that closing the client can stop it (stop_active_planners()).
+    with ACTIVE_PLANNERS_LOCK:
+        ACTIVE_PLANNERS.add(proc)
+    # Safety net: kill the planner if it has not finished within `timeout` seconds.
+    watchdog = threading.Timer(timeout, proc.kill)
+    # A daemon timer never keeps the client alive on its own while it waits.
+    watchdog.daemon = True
+    watchdog.start()
+    try:
+        # Read the planner's output line by line while it runs, so the page shows live progress.
+        for line in proc.stdout:
+            on_line(line)
+        # The output stream ends when the process exits; collect its exit code (0 = success).
+        return proc.wait()
+    finally:
+        watchdog.cancel()
+        # The planner has ended (or this thread is leaving): it no longer needs stopping at shutdown.
+        with ACTIVE_PLANNERS_LOCK:
+            ACTIVE_PLANNERS.discard(proc)
+
+
+def preview_joints(proposal, args, lock):
+    """Plan the proposed move WITHOUT moving (planner --plan-only) and store its joint angles and TCP poses.
+
+    Runs in its own thread. Started as soon as a proposal is offered, so the approval panel can show the joint angles
+    and the TCP poses (world frame) at the approach point and at the grasp BEFORE the user approves. The robot must not move between capture and approval anyway, so the
+    preview plans from the same start position the real move will use.
+    """
+    with lock:
+        proposal["preview"] = {"status": "running", "message": ""}
+    # The last few planner lines, to explain a failure.
+    tail = []
+
+    def on_line(line):
+        found = parse_planner_line(line)
+        if found is not None:
+            record_plan_value(proposal, lock, *found, source="preview")
+            return  # the machine line is not shown; the planner prints a readable copy just before it
+        # Planner output from the preview goes into the same log as the move, marked, so it is easy to tell apart.
+        append_log(proposal, lock, "[preview] " + line)
+        if line.strip():
+            tail[:] = (tail + [line.strip()])[-3:]
+
+    try:
+        cmd = build_planner_command(args, grasp_numbers(proposal), args.move_frame, approach=True, plan_only=True)
+        code = run_planner_lines(cmd, on_line, timeout=PREVIEW_TIMEOUT)
+        if code == 0:
+            status, message = "ok", ""
+        else:
+            # The most useful explanation is usually one of the planner's ERROR lines; otherwise its last line.
+            reason = next((t for t in reversed(tail) if "ERROR" in t or "canceled" in t), tail[-1] if tail else "")
+            status = "failed"
+            message = ("The planner could not plan this move, so approving it would most likely be refused. "
+                       + (f"Planner: {reason[-200:]}" if reason else ""))
+    except Exception as exc:  # noqa: BLE001  (a failed preview must never break the client)
+        status, message = "failed", f"Joint preview could not run: {type(exc).__name__}: {exc}"
+    with lock:
+        proposal["preview"] = {"status": status, "message": message}
+
+
 # Pose of the robot's TCP (tool centre point) expressed in the Contact-GraspNet grasp frame.
 # The planner moves the TCP frame (--move-eef) to   T_target = T_grasp @ TCP_IN_GRASP.
 #
@@ -973,61 +1184,151 @@ def create_app(feed: CameraFeed, server: ServerLink, state: dict, args) -> Flask
             # Copy everything except the internal deadline, and add the remaining time for the countdown.
             view = {k: v for k, v in p.items() if k != "expires_at"}
             view["log"] = list(p["log"])
+            # Copies of the nested joint data, so the preview / move threads can keep updating the originals while
+            # this view is being turned into JSON.
+            view["joints"] = {stage: [dict(j) for j in joints] for stage, joints in p["joints"].items()}
+            view["poses"] = {stage: {**pose, "xyz": list(pose["xyz"]), "rpy_deg": list(pose["rpy_deg"])}
+                             for stage, pose in p["poses"].items()}
+            view["preview"] = dict(p["preview"])
             view["seconds_left"] = max(0, int(p["expires_at"] - time.time())) if p["status"] == "awaiting" else 0
             return view
 
+    def gripper_snapshot():
+        """A JSON-safe copy of the manual gripper state for the UI."""
+        with move_lock:
+            return {"enabled": not args.no_gripper, **state["gripper"]}
+
+    # -- robot pick: planner and gripper helpers ---------------------------------------
+    def add_log(proposal, line):
+        """Append one line to the proposal's log (shown under "Cartesian planner output" in the page)."""
+        append_log(proposal, move_lock, line)
+
+    def set_step(proposal, message):
+        """Show which step of the pick is running (the line under the approve/decline buttons) and log it."""
+        with move_lock:
+            proposal["message"] = message
+        add_log(proposal, f"--- {message}")
+
+    def planner_command(numbers, frame, approach=False):
+        """Command line for one planner run (see build_planner_command; this one never adds --plan-only)."""
+        return build_planner_command(args, numbers, frame, approach=approach)
+
+    def run_planner_process(proposal, cmd, record=False):
+        """Run one planner process, streaming its output into the proposal's log. Returns its exit code.
+
+        record: True = also store the joint angles and TCP poses the planner reports (approach point and grasp),
+                replacing the preview values in the approval panel. Only the move to the grasp sets this; the
+                retreat move's end position is not one of the two shown positions.
+        0 = success, > 0 = the planner reported a failure, < 0 = it was stopped by a signal (e.g. the time limit).
+        Raises OSError if the process cannot be started at all.
+        """
+        def on_line(line):
+            found = parse_planner_line(line)
+            if found is not None:
+                if record:
+                    record_plan_value(proposal, move_lock, *found, source="move")
+                return  # the machine-readable line is not shown; the planner prints a readable copy before it
+            add_log(proposal, line)
+
+        return run_planner_lines(cmd, on_line)
+
+    def run_gripper(action):
+        """Open or close the gripper by running gripper_node.py once. Returns (ok, output_lines).
+
+        gripper_node.py <action> asks the running gripper node (started by gungnir.launch.py) to switch the
+        end-effector outputs, prints what happened and exits 0 on success. Used by the pick and by the buttons.
+        """
+        cmd = [sys.executable, str(args.gripper_script), action, "--timeout", f"{args.gripper_timeout:.1f}"]
+        try:
+            # The command waits for the gripper's actuation time, so this takes a second or two. The outer timeout
+            # (a little longer than the command's own) is only a safety net against a hung process.
+            done = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                  timeout=args.gripper_timeout + 15.0)
+        except subprocess.TimeoutExpired:
+            return False, [f"gripper_node.py {action} did not finish in time"]
+        except OSError as exc:
+            return False, [f"Could not run {args.gripper_script}: {exc}"]
+        # Keep the non-empty output lines (the last one is gripper_node.py's answer).
+        lines = [line for line in done.stdout.splitlines() if line.strip()]
+        return done.returncode == 0, lines
+
+    def gripper_step(proposal, action):
+        """One gripper action inside a pick: logs its output and returns True on success."""
+        ok, lines = run_gripper(action)
+        for line in lines:
+            add_log(proposal, line)
+        return ok
+
     def run_move(proposal):
-        """Run Cartesian_Path_Planner.py for one approved proposal and record how it went. Runs in its own thread."""
-        # The planner's command line: six numbers (x y z roll pitch yaw) = an absolute pose in --frame, followed by
-        # its options. Numbers use fixed-point text (.6f): the planner's argparse would mistake exponent notation
-        # such as "-1e-05" for an option and fail.
-        numbers = [f"{v:.6f}" for v in (*proposal["position"], *proposal["rpy"])]
-        cmd = [sys.executable, str(args.planner_script), *numbers,
-               "--frame", args.move_frame, "--eef", args.move_eef,
-               "--group", args.move_group, "--speed", str(args.move_speed)]
-        # Approach move: tell the planner to stop this many metres short of the grasp (along the approach axis)
-        # before the final move. --fixed-frame is a frame that does not move with the arm, in which the planner
-        # pins both points down before the wrist camera moves. 0 leaves the planner's single straight move.
-        if args.approach_distance > 0.0:
-            cmd += ["--approach-distance", f"{args.approach_distance:.4f}", "--fixed-frame", args.move_fixed_frame]
+        """Run the whole pick for one approved proposal and record how it went. Runs in its own thread.
+
+        Steps (each one only if the previous one succeeded):
+          1. open the gripper                              (skipped with --no-gripper)
+          2. Cartesian planner: approach point, then grasp point
+          3. close the gripper                             (skipped with --no-gripper)
+          4. retreat --retreat-distance back along the tool's approach axis (skipped if 0)
+        A failure stops the sequence where it is; the message says what state the robot and gripper were left in.
+        """
+        use_gripper = not args.no_gripper
         status, note = "failed", ""
         try:
-            # Start the planner. stderr is merged into stdout because ROS 2 loggers write to stderr and we want
-            # both in one log. It inherits this process's environment, so the sourced ROS 2 setup applies to it too.
-            proc = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1)
-            # Remember the running planner, so that closing the client can stop it (stop_active_planners()).
-            with ACTIVE_PLANNERS_LOCK:
-                ACTIVE_PLANNERS.add(proc)
-            # Safety net: kill the planner if it has not finished within MOVE_TIMEOUT seconds.
-            watchdog = threading.Timer(MOVE_TIMEOUT, proc.kill)
-            # A daemon timer never keeps the client alive on its own while it waits.
-            watchdog.daemon = True
-            watchdog.start()
-            try:
-                # Read the planner's output line by line while it runs, so the page shows live progress.
-                for line in proc.stdout:
-                    with move_lock:
-                        proposal["log"] = (proposal["log"] + [line.rstrip()])[-MOVE_LOG_LINES:]
-                # The output stream ends when the process exits; collect its exit code (0 = success).
-                code = proc.wait()
-            finally:
-                watchdog.cancel()
-                # The planner has ended (or this thread is leaving): it no longer needs stopping at shutdown.
-                with ACTIVE_PLANNERS_LOCK:
-                    ACTIVE_PLANNERS.discard(proc)
-            if code == 0:
-                status, note = "succeeded", "The robot reached the target (the planner reported success)."
-            elif code < 0:
+            # ---- 1. open the gripper BEFORE the arm moves, so the open jaws can go around the object ----
+            if use_gripper:
+                set_step(proposal, "Opening the gripper...")
+                if not gripper_step(proposal, "open"):
+                    note = ("The gripper did not open (see the output below), so the robot was NOT moved. Check that "
+                            "gripper_node.py is running and the outputs are configured.")
+                    return
+
+            # ---- 2. move to the grasp: six numbers (x y z roll pitch yaw) = an absolute pose in --move-frame ----
+            # record=True: the joint angles and poses this run reports (approach point, grasp) replace the preview.
+            set_step(proposal, "Planning and moving the robot to the grasp...")
+            code = run_planner_process(proposal, planner_command(grasp_numbers(proposal), args.move_frame,
+                                                                 approach=True), record=True)
+            if code < 0:
                 note = (f"The planner was stopped (signal {-code}), probably by the {MOVE_TIMEOUT} s time limit. "
                         "Check the robot's actual state before doing anything else.")
+                return
+            if code != 0:
+                note = ("The planner reported a failure, so the robot may not have reached the grasp (it refuses "
+                        "incomplete paths and large joint jumps). The gripper was not closed. See the output below.")
+                return
+
+            # ---- 3. close the gripper on the object ----
+            if use_gripper:
+                set_step(proposal, "Closing the gripper...")
+                if not gripper_step(proposal, "close"):
+                    note = ("The robot reached the grasp, but closing the gripper failed (see the output below). The "
+                            "robot was left at the grasp point; it did not retreat.")
+                    return
+
+            # ---- 4. retreat straight back along the tool's approach axis ----
+            # Relative move in the TCP's own frame: (0, 0, -d) = d metres backwards along the tool's z axis, which is
+            # the direction the gripper came in (Cartesian_Path_Planner.py keeps the orientation in relative mode).
+            # This pulls the part straight out the way the jaws went in instead of dragging it sideways.
+            # Only part of a pick: with --no-gripper the robot stays at the grasp, as before the gripper existed.
+            if use_gripper and args.retreat_distance > 0.0:
+                set_step(proposal, f"Retreating {args.retreat_distance * 100:.1f} cm along the approach axis...")
+                numbers = ["0.000000", "0.000000", f"{-args.retreat_distance:.6f}"]
+                code = run_planner_process(proposal, planner_command(numbers, args.move_eef))
+                if code != 0:
+                    note = ("The part was gripped, but the retreat move failed (see the output below). The robot is "
+                            "at the grasp point with the gripper CLOSED.")
+                    return
+
+            status = "succeeded"
+            if use_gripper:
+                note = "Pick finished: the gripper closed on the grasp" + (
+                    f" and the robot retreated {args.retreat_distance * 100:.1f} cm." if args.retreat_distance > 0
+                    else ".") + " (There are no gripper sensors, so check that the part is actually held.)"
             else:
-                note = ("The planner reported a failure, so the robot may not have moved (it refuses incomplete "
-                        "paths and large joint jumps). See the planner output below.")
+                note = "The robot reached the target (the planner reported success). The gripper is disabled."
         except Exception as exc:  # noqa: BLE001
-            note = f"Could not run the planner: {type(exc).__name__}: {exc}"
-        # Record the outcome. The proposal is now used up: its status is final, so it cannot be approved again.
-        with move_lock:
-            proposal["status"], proposal["message"] = status, note
+            note = f"Could not run the pick: {type(exc).__name__}: {exc}"
+        finally:
+            # Record the outcome. The proposal is now used up: its status is final, so it cannot be approved again.
+            with move_lock:
+                proposal["status"], proposal["message"] = status, note
 
     @app.get("/")
     def index():
@@ -1071,6 +1372,8 @@ def create_app(feed: CameraFeed, server: ServerLink, state: dict, args) -> Flask
                 "result": state["latest"],
                 # The best-grasp robot move awaiting approval / running / finished (None when there is none).
                 "proposal": proposal_snapshot(),
+                # Manual gripper buttons: enabled?, a command running?, and the last command's result.
+                "gripper": gripper_snapshot(),
                 # Settings the page displays (forward_passes is reported by the server).
                 "config": {"min_depth": args.min_depth, "max_depth": args.max_depth,
                            "forward_passes": server.forward_passes},
@@ -1157,8 +1460,11 @@ def create_app(feed: CameraFeed, server: ServerLink, state: dict, args) -> Flask
                 proposal["status"] = "expired"
                 proposal["message"] = "This proposal expired. Press Capture & run again to get a fresh grasp."
                 return jsonify(error=proposal["message"]), 409
+            # A manual Open/Close is still switching the gripper: let it finish first (the proposal stays awaiting).
+            if state["gripper"]["busy"]:
+                return jsonify(error="A gripper command is still running. Try again in a moment."), 409
             # Mark it running INSIDE the lock, so a second click cannot start a second move.
-            proposal["status"], proposal["message"], proposal["log"] = "running", "Planning and moving the robot...", []
+            proposal["status"], proposal["message"], proposal["log"] = "running", "Starting the pick...", []
         # The planner takes a while, so it runs in its own thread and this request returns at once.
         threading.Thread(target=run_move, args=(proposal,), daemon=True, name="robot-move").start()
         return jsonify(ok=True)
@@ -1173,6 +1479,35 @@ def create_app(feed: CameraFeed, server: ServerLink, state: dict, args) -> Flask
             if proposal is not None and proposal["run_id"] == run_id and proposal["status"] == "awaiting":
                 proposal["status"], proposal["message"] = "declined", "Move declined. The robot was not moved."
         return jsonify(ok=True)
+
+    @app.post("/api/gripper/<action>")
+    def gripper_command(action):
+        """Manual Open / Close buttons: switch the gripper once and answer with the result."""
+        if action not in ("open", "close"):
+            abort(404)
+        if args.no_gripper:
+            return jsonify(error="The gripper is disabled (the client was started with --no-gripper)."), 409
+        gripper = state["gripper"]
+        with move_lock:
+            # During a pick the sequence owns the gripper: a manual Open would drop the part mid-move.
+            if state["proposal"] is not None and state["proposal"]["status"] == "running":
+                return jsonify(error="A pick is running. Wait until it has finished."), 409
+            # One manual command at a time (a second click while the first runs is refused, not queued).
+            if gripper["busy"]:
+                return jsonify(error="A gripper command is already running."), 409
+            gripper["busy"], gripper["ok"], gripper["message"] = True, None, f"Gripper: {action}..."
+        try:
+            # Runs gripper_node.py <action>; takes about the gripper's actuation time (Flask serves other requests
+            # in other threads meanwhile, so the page keeps updating).
+            ok, lines = run_gripper(action)
+        finally:
+            with move_lock:
+                gripper["busy"] = False
+        # The last output line is gripper_node.py's own answer (or the reason it could not run).
+        message = lines[-1] if lines else ("Gripper command finished." if ok else "Gripper command failed.")
+        with move_lock:
+            gripper["ok"], gripper["message"] = ok, message
+        return (jsonify(ok=True, message=message) if ok else (jsonify(error=message), 502))
 
     @app.post("/api/server/restart")
     def restart_server():
@@ -1216,6 +1551,17 @@ def make_callbacks(state: dict, out_root: Path, args):
                 proposal = {"run_id": run_id, **best, "frame": args.move_frame, "log": [],
                             # Shown in the approval panel: the robot first stops this far (m) back from the grasp.
                             "approach_distance": args.approach_distance,
+                            # Also shown there: whether the pick opens/closes the gripper, and how far it retreats.
+                            "gripper": not args.no_gripper, "retreat_distance": args.retreat_distance,
+                            # Joint angles (degrees) and TCP poses (world frame) at the approach point and at the
+                            # grasp, shown in the approval panel:
+                            #   joints = {"approach": [{"name", "deg"}, ...], "grasp": [...]}
+                            #   poses  = {"approach": {"frame", "xyz" (m), "rpy_deg"}, "grasp": {...}}
+                            # Filled first by the plan-only preview (plan_source "preview"), then by the real move
+                            # ("move").
+                            "joints": {}, "poses": {}, "plan_source": None,
+                            # State of the plan-only preview: off / running / ok / failed, plus a message.
+                            "preview": {"status": "off", "message": ""},
                             # Deadline after which the proposal can no longer be approved.
                             "expires_at": time.time() + args.approval_timeout}
                 if best["score"] >= args.min_score:
@@ -1229,6 +1575,11 @@ def make_callbacks(state: dict, out_root: Path, args):
             # Publish it (under its lock, because the web routes and the move thread also use it).
             with state["move_lock"]:
                 state["proposal"] = proposal
+            # Plan the move without moving (planner --plan-only) to show its joint angles before approval. Runs in
+            # its own thread: planning takes a few seconds and must not delay showing the grasps.
+            if proposal is not None and proposal["status"] == "awaiting" and not args.no_joint_preview:
+                threading.Thread(target=preview_joints, args=(proposal, args, state["move_lock"]),
+                                 name="joint-preview", daemon=True).start()
 
             # The info saved when this capture started (prompt, time, ...).
             meta = state["meta"].get(run_id, {})
@@ -1296,9 +1647,25 @@ def main():
     # A frame that does not move with the arm (the camera does), used by the planner to fix both points in place.
     parser.add_argument("--move-fixed-frame", default="base_link",
                         help="frame fixed to the robot base, passed to the planner as --fixed-frame")
+    # --- gripper (pneumatic gripper on the CRX end-effector connector, switched by gripper_node.py) ---
+    # The one-shot gripper command. It sits next to this file (scripts/), like the planner.
+    parser.add_argument("--gripper-script", default=str(ROOT / "gripper_node.py"),
+                        help="path of gripper_node.py, run as '<script> open|close' (default: next to this file)")
+    # Flag (no value): plain move without any gripper action, e.g. to test motion with no gripper connected.
+    parser.add_argument("--no-gripper", action="store_true",
+                        help="do not open/close the gripper: an approved move only moves the robot to the grasp")
+    # After closing, back straight out along the tool's approach axis by this much (0 = stay at the grasp).
+    parser.add_argument("--retreat-distance", type=float, default=0.05,
+                        help="metres to back out along the approach axis after closing the gripper (0 = stay)")
+    # How long one gripper command may take (the gripper's actuation time plus ROS start-up).
+    parser.add_argument("--gripper-timeout", type=float, default=15.0,
+                        help="seconds to wait for one gripper open/close command")
     # Grasps scoring below this are not offered to the robot (0 = always offer the best one).
     parser.add_argument("--min-score", type=float, default=0.0, help="do not propose a move if the best score is lower")
     # How long a proposal stays approvable (a grasp is only valid for the arm position at capture time).
+    # Flag (no value): do not run the plan-only planner when a grasp is proposed (no joint angles before approval).
+    parser.add_argument("--no-joint-preview", action="store_true",
+                        help="do not plan the proposed move in advance (no joint angles / TCP poses before approval)")
     parser.add_argument("--approval-timeout", type=float, default=120.0,
                         help="seconds a proposed move can be approved before it expires")
     args = parser.parse_args()
@@ -1308,6 +1675,15 @@ def main():
     # The planner accepts 0 to 0.5 m; reject anything else here so the mistake shows at start-up.
     if not 0.0 <= args.approach_distance <= 0.5:
         parser.error("--approach-distance must be between 0 and 0.5 metres")
+    # Same sanity range for the retreat (a negative value would push the gripper INTO the object).
+    if not 0.0 <= args.retreat_distance <= 0.5:
+        parser.error("--retreat-distance must be between 0 and 0.5 metres")
+    if args.gripper_timeout <= 0.0:
+        parser.error("--gripper-timeout must be greater than 0")
+    # Warn (but still start: motion-only use is fine) if the gripper command is missing.
+    if not args.no_gripper and not Path(args.gripper_script).is_file():
+        print(f"WARNING: gripper script not found: {args.gripper_script}. Picks will fail at 'Opening the gripper'; "
+              "pass --gripper-script or --no-gripper.", file=sys.stderr)
 
     # Make sure the output folder exists (creating parents; fine if it already does).
     out_root = Path(args.output_dir)
@@ -1317,8 +1693,11 @@ def main():
     # pending = id of the running capture; last_error = message to show; latest = newest result summary;
     # meta = per-run information saved at capture time;
     # proposal = the best-grasp robot move (dict, see make_callbacks) or None; move_lock = the lock that guards it.
+    # gripper = the manual Open/Close buttons' state: busy (a command is running), ok (last result: True / False /
+    # None = none yet) and message (the last result text); guarded by move_lock as well.
     state = {"pending": None, "last_error": None, "latest": None, "meta": {},
-             "proposal": None, "move_lock": threading.Lock()}
+             "proposal": None, "move_lock": threading.Lock(),
+             "gripper": {"busy": False, "ok": None, "message": ""}}
     # The two functions ServerLink calls on success / failure.
     on_done, on_error = make_callbacks(state, out_root, args)
     # Initialise ROS 2 before constructing CameraFeed, because CameraFeed is now a ROS 2 Node.
@@ -1429,6 +1808,16 @@ INDEX_HTML = r"""<!doctype html>
   /* Same idea for the line under the approve/decline buttons (.ok = green, .bad = red) */
   #move-message { margin-top:8px; min-height:1.4em; color:var(--muted); }
   #move-message.ok { color:var(--ok); } #move-message.bad { color:var(--bad); }
+  /* Result line under the manual gripper buttons (same colours) */
+  #gripper-message { margin-top:8px; min-height:1.4em; color:var(--muted); }
+  #gripper-message.ok { color:var(--ok); } #gripper-message.bad { color:var(--bad); }
+  /* Joint angles at the approach point and the grasp (approval panel) */
+  #move-joints { margin-top:10px; }
+  #move-joints .caption { color:var(--muted); margin:8px 0 4px; }
+  #move-joints .caption.bad { color:var(--bad); }
+  #move-joints table { border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  #move-joints th, #move-joints td { padding:3px 10px; border-bottom:1px solid var(--line); text-align:right; }
+  #move-joints th:first-child, #move-joints td:first-child { text-align:left; color:var(--muted); }
   /* The pose numbers of the proposed move are shown in a fixed-width font so the columns line up */
   #move-summary { margin-bottom:10px; } #move-summary code { font-family:ui-monospace, monospace; color:var(--text); }
   /* One-line summary above the model output */
@@ -1472,6 +1861,16 @@ INDEX_HTML = r"""<!doctype html>
     <div id="message"></div>
     <details><summary>ContactGraspnet_Server log</summary><pre id="log"></pre></details>
   </section>
+  <!-- Manual gripper control: switches the pneumatic gripper on the end-effector connector right away. The buttons
+       are disabled while a pick is running (the pick opens and closes the gripper itself) or a command runs. -->
+  <section class="live-only" id="gripper-panel">
+    <h2>Gripper</h2>
+    <div class="controls">
+      <button id="gripper-open" class="secondary" disabled>Open gripper</button>
+      <button id="gripper-close" class="secondary" disabled>Close gripper</button>
+    </div>
+    <div id="gripper-message"></div>
+  </section>
   <!-- Model output section: a summary line, the interactive 3D scene, and the 2D overlay image -->
   <section>
     <h2>Model output</h2>
@@ -1486,6 +1885,9 @@ INDEX_HTML = r"""<!doctype html>
   <section id="move-panel" hidden>
     <h2>Proposed robot move</h2>
     <div id="move-summary"></div>
+    <!-- Joint angles (degrees) at the approach point and at the grasp: first from a plan-only preview, then from
+         the real move. Filled in by renderJoints(). -->
+    <div id="move-joints"></div>
     <div class="controls">
       <button id="move-approve" class="go" disabled>Approve &amp; move robot</button>
       <button id="move-decline" class="secondary" disabled>Decline</button>
@@ -1511,6 +1913,8 @@ INDEX_HTML = r"""<!doctype html>
   // moveError: an error from an approve/decline request, shown under the buttons while the proposal is awaiting.
   // movePosting: true while an approve/decline request is being sent (blocks double clicks).
   let lastProposal = null, moveError = null, movePosting = false;
+  // gripperPosting: true while a manual Open/Close request is being sent (blocks double clicks).
+  let gripperPosting = false;
 
   // Set a pill's text and colour class (ok / warn / bad, or none).
   function setPill(el, text, cls) { el.textContent = text; el.className = 'pill ' + (cls || ''); }
@@ -1545,7 +1949,39 @@ INDEX_HTML = r"""<!doctype html>
     if (s.result && s.result.id !== shownResult) loadResult(s.result);
     // Update the robot-move panel (shown only when there is a proposal).
     renderMove(s.proposal);
+    // Update the manual gripper buttons.
+    renderGripper(s.gripper, moving);
   }
+
+  // Update the Gripper panel. g = {enabled, busy, ok, message} from /api/status; moving = a pick is running.
+  function renderGripper(g, moving) {
+    // Buttons work only when the gripper is enabled, nothing else is switching it and no pick is running.
+    const usable = g.enabled && !g.busy && !gripperPosting && !moving;
+    $('gripper-open').disabled = !usable;
+    $('gripper-close').disabled = !usable;
+    // The line under the buttons: why they are off, what is running, or the last result.
+    let text = g.message, kind = g.ok === true ? 'ok' : (g.ok === false ? 'bad' : '');
+    if (!g.enabled) { text = 'Gripper disabled (client started with --no-gripper).'; kind = ''; }
+    else if (moving) { text = 'A pick is running; it opens and closes the gripper itself.'; kind = ''; }
+    $('gripper-message').textContent = text || '';
+    $('gripper-message').className = kind;
+  }
+
+  // Send one manual gripper command ('open' or 'close'). The server answers when the gripper has switched.
+  async function sendGripper(action) {
+    gripperPosting = true;
+    $('gripper-open').disabled = true; $('gripper-close').disabled = true;
+    $('gripper-message').textContent = `Gripper: ${action}...`; $('gripper-message').className = '';
+    try {
+      const r = await fetch('/api/gripper/' + action, {method: 'POST'});
+      const body = await r.json();
+      $('gripper-message').textContent = r.ok ? body.message : (body.error || 'The request failed');
+      $('gripper-message').className = r.ok ? 'ok' : 'bad';
+    } catch (e) { $('gripper-message').textContent = 'Request failed: ' + e; $('gripper-message').className = 'bad'; }
+    gripperPosting = false;
+  }
+  $('gripper-open').addEventListener('click', () => sendGripper('open'));
+  $('gripper-close').addEventListener('click', () => sendGripper('close'));
 
   // Update the "Proposed robot move" panel from the proposal object in the status (null = no proposal).
   function renderMove(p) {
@@ -1567,7 +2003,13 @@ INDEX_HTML = r"""<!doctype html>
       (p.approach_distance > 0
         ? `<br>The robot first stops <b>${(p.approach_distance * 100).toFixed(1)} cm</b> back from this point ` +
           `along the approach axis, then moves in.`
-        : '');
+        : '') +
+      // The pick steps around that move: open first, close at the grasp, then back out.
+      (p.gripper
+        ? `<br>Pick: <b>open</b> the gripper, move in, <b>close</b> the gripper` +
+          (p.retreat_distance > 0
+            ? `, then back out <b>${(p.retreat_distance * 100).toFixed(1)} cm</b> along the approach axis.` : '.')
+        : '<br>Gripper disabled: the robot only moves to the grasp.');
     // The buttons work only while the proposal is waiting for an answer and no request is being sent.
     const awaiting = p.status === 'awaiting';
     $('move-approve').disabled = !awaiting || movePosting;
@@ -1582,6 +2024,64 @@ INDEX_HTML = r"""<!doctype html>
     $('move-message').className = kind;
     // The planner's own output (live while it runs).
     $('move-log').textContent = (p.log || []).join('\n');
+    // The joint-angle table.
+    renderJoints(p);
+  }
+
+  // Escape text before putting it into HTML (joint names and planner messages come from other programs).
+  const esc = t => String(t).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+
+  // Two tables, each with one row per position (approach point, grasp):
+  //   1. the TCP pose in the robot's world frame: x, y, z in millimetres, roll, pitch, yaw in degrees;
+  //   2. the joint angles in degrees, one column per joint.
+  // Both come from a plan-only preview before approval and are replaced by the real move's values when it runs.
+  function renderJoints(p) {
+    const box = $('move-joints');
+    const joints = p.joints || {}, poses = p.poses || {}, preview = p.preview || {status: 'off'};
+    const hasJoints = Object.keys(joints).length > 0, hasPoses = Object.keys(poses).length > 0;
+    const fromMove = p.plan_source === 'move';
+    // Caption: where the numbers come from (or why there are none yet).
+    let caption = '', bad = false;
+    if (fromMove) caption = 'Planned for this move by MoveIt:';
+    else if (hasJoints || hasPoses) caption = 'Preview before approval (planned by MoveIt, robot not moved):';
+    if (preview.status === 'running' && !fromMove)
+      caption = (caption ? caption + ' ' : '') + 'Planning the preview...';
+    if (preview.status === 'failed' && !fromMove) { caption = preview.message; bad = true; }
+    // Nothing to show at all (preview off and no move yet): hide the box.
+    if (!caption && !hasJoints && !hasPoses) { box.innerHTML = ''; return; }
+    // The positions shown: the approach point only when there is an approach move; the grasp (final position) always.
+    const rows = [];
+    if (p.approach_distance > 0) rows.push(['approach', 'Approach point']);
+    rows.push(['grasp', 'Grasp (final position)']);
+    // Builds one table: headers = column titles, cells(stage) = the cell texts of that row, or null = not reported.
+    const table = (headers, cells) =>
+      '<table><tr><th></th>' + headers.map(h => `<th>${esc(h)}</th>`).join('') + '</tr>' +
+      rows.map(([stage, label]) => {
+        const c = cells(stage);
+        // A row the planner has not reported (yet) shows dashes.
+        return `<tr><td>${label}</td>` + (c || headers.map(() => '–')).map(t => `<td>${t}</td>`).join('') + '</tr>';
+      }).join('') + '</table>';
+    let html = `<div class="caption${bad ? ' bad' : ''}">${esc(caption)}</div>`;
+    if (hasPoses) {
+      // The frame name comes from the planner (normally "world").
+      const frame = (poses.approach || poses.grasp).frame;
+      html += `<div class="caption">TCP position and orientation in <code>${esc(frame)}</code> ` +
+              '(roll, pitch, yaw about the fixed x, y, z axes):</div>' +
+        table(['x (mm)', 'y (mm)', 'z (mm)', 'roll (°)', 'pitch (°)', 'yaw (°)'], stage => {
+          const q = poses[stage];
+          if (!q) return null;
+          // Millimetres with one decimal (0.1 mm) and degrees with one decimal.
+          return [...q.xyz.map(v => (v * 1000).toFixed(1)), ...q.rpy_deg.map(v => v.toFixed(1))];
+        });
+    }
+    if (hasJoints) {
+      // Column headings: the joint names, taken from whichever row exists (both rows use the same joints).
+      const names = (joints.approach || joints.grasp).map(j => j.name);
+      html += '<div class="caption">Joint angles (°):</div>' +
+        table(names, stage => joints[stage] ? names.map((_, i) =>
+          joints[stage][i] ? joints[stage][i].deg.toFixed(1) : '–') : null);
+    }
+    box.innerHTML = html;
   }
 
   // Send the user's decision (approve or decline) for the proposal that is on screen.
@@ -1601,7 +2101,9 @@ INDEX_HTML = r"""<!doctype html>
   // Approve button: ask for one explicit confirmation (it moves real hardware), then tell the server to go ahead.
   $('move-approve').addEventListener('click', () => {
     if (!lastProposal) return;
-    const ok = confirm('The robot will move to the magenta grasp.\n\n' +
+    const ok = confirm('The robot will move to the magenta grasp' +
+                       (lastProposal.gripper ? ' and pick it (the gripper opens, then closes on the object)' : '') +
+                       '.\n\n' +
                        'Make sure the workspace is clear and the emergency stop is within reach.\n\nMove the robot now?');
     if (ok) sendMoveDecision('approve');
   });
