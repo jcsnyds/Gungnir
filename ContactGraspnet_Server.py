@@ -3,8 +3,9 @@
 
     python ContactGraspnet_Server.py
 
-That is all: it sets up its own environment (legacy Keras, CUDA_LAUNCH_BLOCKING=1, TensorFlow on
-LD_LIBRARY_PATH), loads the model once, and prints the command to run on the camera computer.
+That is all: it sets up its own environment (legacy Keras, CUDA_LAUNCH_BLOCKING=1, TensorFlow and, on an x86-64
+PC / WSL2, pip's CUDA 12 libraries on LD_LIBRARY_PATH), loads the model once, and prints the command to run on the
+camera computer.
 
 ----------------------------------------------------------------------------------------------------
 COMMUNICATION PROTOCOL (used by Gungnir_Client.py)
@@ -63,6 +64,13 @@ completed a truncated sentence ("Conta:") in the old hint. Claude checked only t
 the new hint through a stand-in for main()'s printing; it has not been run with TensorFlow or on the real hardware.
 Reviewed and tested by: Ryan Poliquin (everything except the start-up-hint edit described above, which has not
 yet been reviewed or tested by the author).
+A December 2026 edit by Claude (Anthropic; Claude Opus 5.5 via claude.ai) added pip_cuda_lib_dirs() and changed
+bootstrap_env() so that, besides TensorFlow's folder, pip's CUDA 12 library folders (site-packages/nvidia/*/lib,
+CUDA 13 "cuNN" folders excluded) are put on LD_LIBRARY_PATH before the one-time restart. This lets the server run
+on an x86-64 PC under WSL2, where TensorFlow 2.21 cannot find libcusolver.so.11 on its own; on the Jetson the list
+is empty and nothing changes. The fix was confirmed by hand on RyansW-Station (the GPU appeared once these folders
+were on LD_LIBRARY_PATH); Claude checked only that the file compiles and that the new function returns the expected
+folders on a fake site-packages tree. Not yet reviewed or tested in the server by the author.
 """
 
 # Store type annotations as text instead of evaluating them when the file is loaded, so annotations such as
@@ -122,6 +130,37 @@ def command() -> list:
     return [sys.executable, str(SCRIPT), *sys.argv[1:]]
 
 
+def pip_cuda_lib_dirs(site_packages: Path) -> list:
+    """Folders holding pip's CUDA 12 libraries (site-packages/nvidia/<name>/lib), as text paths.
+
+    Why this exists: on an x86-64 PC (e.g. WSL2), `pip install tensorflow[and-cuda]` puts the CUDA libraries in
+    site-packages/nvidia/<name>/lib, and TensorFlow finds them through a search list (its "runpath") built into
+    libtensorflow_framework.so.2. In TensorFlow 2.21 that list leaves out nvidia/cusolver/lib, so libcusolver.so.11
+    cannot be found, TensorFlow reports "Cannot dlopen some GPU libraries" and sees no GPU. Putting these folders
+    on LD_LIBRARY_PATH fixes that.
+
+    On the Jetson there is no site-packages/nvidia folder (CUDA comes from JetPack), so this returns [] and
+    nothing changes there.
+    """
+    # The folder pip's NVIDIA packages install into, e.g. .venv/lib/python3.10/site-packages/nvidia
+    nvidia = site_packages / "nvidia"
+    # No such folder (Jetson, or a TensorFlow without pip CUDA libraries): nothing to add.
+    if not nvidia.is_dir():
+        return []
+    dirs = []
+    # sorted() keeps the order the same on every run (directory listings come back in any order).
+    for package in sorted(nvidia.iterdir()):
+        # Skip folders named like "cu13": that is where the CUDA 13 packages (used by PyTorch for FastSAM) keep
+        # their libraries. TensorFlow needs the CUDA 12 ones, and mixing the two could load the wrong version.
+        if package.name.startswith("cu") and package.name[2:].isdigit():
+            continue
+        # Each CUDA 12 package keeps its libraries in <package>/lib (e.g. nvidia/cusolver/lib).
+        lib = package / "lib"
+        if lib.is_dir():
+            dirs.append(str(lib))
+    return dirs
+
+
 def bootstrap_env(no_launch_blocking: bool) -> None:
     """Set the environment variables the model needs. If any had to be added, restart once so they apply."""
     # Variables we want to exist, with the value to use if they are missing.
@@ -135,11 +174,17 @@ def bootstrap_env(no_launch_blocking: bool) -> None:
     if spec and spec.submodule_search_locations:
         # For a package, submodule_search_locations lists its folder(s); take the first.
         tf_dir = list(spec.submodule_search_locations)[0]
-        # What LD_LIBRARY_PATH (the shared-library search path) currently contains.
-        current = os.environ.get("LD_LIBRARY_PATH", "")
-        # If TensorFlow's folder is not on it yet, put it first: the custom ops need TensorFlow's libraries.
-        if tf_dir not in current.split(":"):
-            wanted["LD_LIBRARY_PATH"] = f"{tf_dir}:{current}"
+        # What LD_LIBRARY_PATH (the shared-library search path) currently contains, split into its folders
+        # (empty entries dropped, so "a::b" or a leading ":" do not count as folders).
+        current = [p for p in os.environ.get("LD_LIBRARY_PATH", "").split(":") if p]
+        # Folders that must be on the path: TensorFlow's own folder (the custom ops need its libraries), then
+        # pip's CUDA 12 library folders (needed on an x86-64 PC / WSL; empty list on the Jetson, see below).
+        needed = [tf_dir, *pip_cuda_lib_dirs(Path(tf_dir).parent)]
+        # Only the folders that are not on the path yet (so the second run, after the restart, adds nothing).
+        missing = [d for d in needed if d not in current]
+        if missing:
+            # Put the missing folders FIRST so they win over any other copy of the same library further down.
+            wanted["LD_LIBRARY_PATH"] = ":".join(missing + current)
     # Keep only what actually has to change: LD_LIBRARY_PATH (already checked above) and any variable that is
     # not set yet. Variables the user set themselves are left alone.
     added = {k: v for k, v in wanted.items() if k == "LD_LIBRARY_PATH" or k not in os.environ}

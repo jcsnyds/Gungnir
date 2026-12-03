@@ -1,3 +1,7 @@
+# AI use: Edited by Claude (Anthropic; Claude Opus 5.5 via claude.ai), December 2026. Claude replaced the single
+# load_op_library line with code that picks the library built for this machine (tf_interpolate_so_<machine>.so,
+# e.g. tf_interpolate_so_x86_64.so for a WSL PC) and falls back to the original tf_interpolate_so.so (the Jetson
+# build). Everything else is the original Contact-GraspNet / PointNet++ code. Not yet tested on hardware by the author.
 from __future__ import print_function
 try:
     import tensorflow.compat.v1 as tf
@@ -10,7 +14,17 @@ import sys
 import os
 BASE_DIR = os.path.dirname(__file__)
 sys.path.append(BASE_DIR)
-interpolate_module=tf.load_op_library(os.path.join(BASE_DIR, 'tf_interpolate_so.so'))
+# --- Gungnir: load the library built for THIS machine ------------------------------------------------------------
+import platform  # platform.machine() -> "x86_64" on the PC (WSL), "aarch64" on the Jetson
+# Machine-specific build, e.g. tf_interpolate_so_x86_64.so (made by compile_tf_ops.sh on a non-Jetson computer).
+_SO_MACHINE = os.path.join(BASE_DIR, 'tf_interpolate_so_%s.so' % platform.machine())
+# Original file name: the Jetson (aarch64) build committed to the repo.
+_SO_DEFAULT = os.path.join(BASE_DIR, 'tf_interpolate_so.so')
+# On a non-Jetson computer the Jetson build cannot load, so fail with a clear hint instead of a cryptic ELF error.
+if not os.path.exists(_SO_MACHINE) and platform.machine() != 'aarch64':
+    raise ImportError('%s not found. Build it first:  bash compile_tf_ops.sh  (in the Gungnir folder)' % _SO_MACHINE)
+# Prefer the machine-specific file; otherwise (on the Jetson) use the original file.
+interpolate_module=tf.load_op_library(_SO_MACHINE if os.path.exists(_SO_MACHINE) else _SO_DEFAULT)
 def three_nn(xyz1, xyz2):
     '''
     Input:
