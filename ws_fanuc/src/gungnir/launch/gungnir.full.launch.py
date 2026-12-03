@@ -4,6 +4,7 @@
     ros2 launch gungnir gungnir.full.launch.py mode:=real grasp_server:=192.168.1.50 launch_rviz:=false
     ros2 launch gungnir gungnir.full.launch.py mode:=sim client_args:="--min-score 0.3 --move-speed 0.1"
     ros2 launch gungnir gungnir.full.launch.py mode:=sim launch_client:=false     # same as gungnir.launch.py
+    ros2 launch gungnir gungnir.full.launch.py mode:=sim robot_model:=crx5ia      # CRX-5iA instead of CRX-30iA
 
 What this file does:
   1. Includes gungnir.launch.py unchanged (arm backend, MoveIt, RViz, camera, Gazebo, ...). Every argument of
@@ -55,6 +56,8 @@ PLANNER_FILE_NAMES) and passes it with --planner-script when planner_script:= is
 Claude re-ran the scenario tests with stand-in launch modules after this edit; this file has NOT been run with ROS 2,
 Gazebo, the robot or the camera.
 Reviewed and tested by: Ryan Poliquin.
+Claude (Anthropic; Claude Opus 5.5 via claude.ai), November 2026: added the robot_model:=crx5ia usage example
+above. No code change: robot_model is declared in gungnir.launch.py and reaches it from the command line.
 """
 
 import os

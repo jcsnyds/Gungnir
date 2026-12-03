@@ -25,6 +25,15 @@ Claude (Anthropic; Claude Opus 5.5 via claude.ai), November 2026, made two more 
 Claude checked the file with py_compile and ran the new helper functions on a copy of the repository folder tree
 and against stand-in "ign gazebo" processes (found, stopped with SIGTERM, SIGKILL fallback, own process and other
 programs left alone). The file has NOT been run with ROS 2, Gazebo or the camera.
+Claude (Anthropic; Claude Opus 5.5 via claude.ai), November 2026, at the author's request, made the existing
+robot_model argument usable for a CRX-5iA as well as the default CRX-30iA:
+  * robot_model:= now only accepts arms that are installed (config/robots/<model>_urdf_macro.xacro), see
+    _available_robot_models(); the default stays crx30ia, so launching without the argument is unchanged.
+  * MoveIt loads config/joint_limits_<model>.yaml when that file exists (config/joint_limits_crx5ia.yaml was
+    added), else config/joint_limits.yaml as before; see _joint_limits_file(). The 5iA's joints are faster.
+  * The launch prints which arm and which joint-limits file it uses.
+  Claude checked this with py_compile and ran the two new helper functions against the package folder; it has
+  NOT been run with ROS 2, Gazebo, MoveIt or a real CRX-5iA.
 Reviewed and tested by: not yet reviewed or tested by the author.
 """
 import importlib.util  # checks whether python3 can already import the l515 wrapper (no camera is opened)
@@ -221,6 +230,44 @@ def _clean_gazebo(when):
         print(f"[gungnir] WARNING: Gazebo process(es) {left} did not stop; run: pkill -9 -f gazebo", flush=True)
 
 
+# ======================================================================================================
+# Choosing the arm (robot_model:=)
+# ======================================================================================================
+# The arm is chosen with robot_model:=<model> (default crx30ia). An arm can be used when its FANUC description
+# macro is installed in the package as config/robots/<model>_urdf_macro.xacro (scripts/adopt_robot.py puts it
+# there together with its meshes). Currently installed: crx30ia (default) and crx5ia.
+DEFAULT_ROBOT_MODEL = "crx30ia"
+MACRO_SUFFIX = "_urdf_macro.xacro"
+
+
+def _available_robot_models():
+    """Names of the arms whose macro is installed in this package, sorted (e.g. ['crx30ia', 'crx5ia']).
+
+    Used as the allowed values ("choices") of robot_model:=, so a typo such as robot_model:=crx5 is rejected
+    by ros2 launch straight away with the list of valid names, instead of failing deep inside xacro.
+    """
+    try:
+        robots_dir = os.path.join(get_package_share_directory(PKG), "config", "robots")
+        models = sorted(f[:-len(MACRO_SUFFIX)] for f in os.listdir(robots_dir) if f.endswith(MACRO_SUFFIX))
+    except Exception:  # noqa: BLE001  (package not installed yet / folder missing: fall back to the default)
+        models = []
+    # The default must always be a valid choice, even if the folder could not be read.
+    return models if DEFAULT_ROBOT_MODEL in models else sorted(set(models) | {DEFAULT_ROBOT_MODEL})
+
+
+def _joint_limits_file(pkg_share, model):
+    """MoveIt joint-limits file for this arm, relative to the package (what MoveItConfigsBuilder expects).
+
+    Each arm has its own joint speeds (a CRX-5iA moves J1/J2 at 150 deg/s, a CRX-30iA at 80 deg/s), so an arm
+    can have its own file config/joint_limits_<model>.yaml (made by scripts/make_joint_limits.py <model>).
+    Without one, the original config/joint_limits.yaml (the default arm's limits) is used.
+    """
+    per_model = os.path.join("config", f"joint_limits_{model}.yaml")
+    if os.path.isfile(os.path.join(pkg_share, per_model)):
+        return per_model
+    return os.path.join("config", "joint_limits.yaml")
+
+
 def launch_setup(context, *args, **kwargs):
     arg = lambda name: LaunchConfiguration(name).perform(context)  # noqa: E731
     mode = arg("mode")
@@ -248,19 +295,31 @@ def launch_setup(context, *args, **kwargs):
     sim_time = [{"use_sim_time": True}] if sim else []
     pkg_share = get_package_share_directory(PKG)
 
+    # ---- which arm ----
+    # robot_model is already limited to installed arms (see _available_robot_models), so its macro exists.
+    # It is passed to the URDF (geometry + ros2_control name) below, and selects the joint-limits file.
+    robot_model = arg("robot_model")
+    joint_limits_file = _joint_limits_file(pkg_share, robot_model)
+    # Say which arm is loaded, so a run with the wrong arm is easy to spot in the log.
+    arm_message = LogInfo(msg=f"[gungnir] Arm: robot_model:={robot_model}"
+                              f"{' (default)' if robot_model == DEFAULT_ROBOT_MODEL else ''}, "
+                              f"joint limits: {joint_limits_file}")
+
     description_args = {
         "mode": mode,
         "robot_ip": arg("robot_ip"),
         "motion_control": arg("motion_control"),
         "encoding": arg("encoding"),
         "sim_camera": "true" if (sim and camera == "sim") else "false",
-        "robot_model": arg("robot_model"),
+        "robot_model": robot_model,  # chooses config/robots/<robot_model>_urdf_macro.xacro
     }
     moveit_config = (
         MoveItConfigsBuilder("gungnir", package_name=PKG)
         .robot_description(file_path="config/gungnir.urdf.xacro", mappings=description_args)
         .robot_description_semantic(file_path="config/gungnir.srdf")
         .trajectory_execution(file_path="config/gungnir_moveit_controllers.yaml")
+        # Joint speed limits of the chosen arm (see _joint_limits_file); used by move_group and RViz.
+        .joint_limits(file_path=joint_limits_file)
         .planning_scene_monitor(publish_robot_description=True, publish_robot_description_semantic=True)
         .to_moveit_configs()
     )
@@ -324,7 +383,7 @@ def launch_setup(context, *args, **kwargs):
         nodes = [rsp, control_node, jsb, jtc]
         # FANUC's mock macro lacks an interface their gpio controller needs, so mock uses the stub.
         nodes.append(_spawner("fanuc_gpio_controller") if mode == "real" else gripper_stub)
-        return nodes + extras + [move_group, rviz]
+        return [arm_message] + nodes + extras + [move_group, rviz]
 
     # ---- sim ----
     # (Left-over Gazebo processes were already stopped at the top of launch_setup.)
@@ -381,7 +440,7 @@ def launch_setup(context, *args, **kwargs):
         nodes.append(Node(package=PKG, executable="sim_camera_adapter.py", output="screen",
                           parameters=[os.path.join(pkg_share, "config", "sim_camera_noise.yaml"),
                                       {"use_sim_time": True, "noise_enabled": arg("depth_noise") == "true"}]))
-    return nodes + extras
+    return [arm_message] + nodes + extras
 
 
 def generate_launch_description():
@@ -409,8 +468,11 @@ def generate_launch_description():
                                           "and, in mode:=sim, when the launch shuts down."),
         DeclareLaunchArgument("fake_camera_dir", default_value="",
                               description="With camera:=real: replay a saved capture instead of opening the camera."),
-        DeclareLaunchArgument("robot_model", default_value="crx30ia",
-                              description="CRX model; needs config/robots/<model>_urdf_macro.xacro (see scripts/adopt_robot.py)."),
+        # Which FANUC CRX arm to load. No argument = crx30ia (CRX-30iA); robot_model:=crx5ia loads the CRX-5iA.
+        # Only installed arms are accepted (config/robots/<model>_urdf_macro.xacro, see scripts/adopt_robot.py).
+        DeclareLaunchArgument("robot_model", default_value=DEFAULT_ROBOT_MODEL, choices=_available_robot_models(),
+                              description="FANUC CRX arm: crx30ia (default, CRX-30iA) or crx5ia (CRX-5iA). "
+                                          "Other arms: add them with scripts/adopt_robot.py <model> and rebuild."),
         DeclareLaunchArgument("robot_ip", default_value="192.168.1.100"),
         DeclareLaunchArgument("launch_rviz", default_value="true"),
         DeclareLaunchArgument("motion_control", default_value="1"),
