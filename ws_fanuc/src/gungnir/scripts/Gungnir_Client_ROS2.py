@@ -534,12 +534,8 @@ class CameraFeed(Node):
             if now - self._last_encode >= self.min_interval:
                 # OpenCV JPEG encoding uses BGR channel order, so convert the RGB frame before encoding.
                 params = [cv2.IMWRITE_JPEG_QUALITY, JPEG_QUALITY]
-                # Segment the RGB image using the existing segmentation model.
-                seg_map = self.seg_model.segment(rgb)
-                # Blend the object-id segmentation colours onto the live RGB image.
-                segmented_rgb = overlay_segmentation(rgb, seg_map)
-                # Encode the segmented colour image as JPEG bytes for the browser stream.
-                rgb_jpeg = cv2.imencode(".jpg", segmented_rgb[..., ::-1], params)[1].tobytes()
+                # Encode the rgb color image as JPEG bytes for the browser stream.
+                rgb_jpeg = cv2.imencode(".jpg", rgb[..., ::-1], params)[1].tobytes()
                 # Colourise the depth image and encode it as JPEG bytes for the browser stream.
                 depth_jpeg = cv2.imencode(".jpg", self.colorize_depth(depth), params)[1].tobytes()
                 # Record when the last JPEG pair was generated.
