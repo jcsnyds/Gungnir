@@ -260,7 +260,8 @@ Before the first run:
 1. Set up the robot controller for ROS 2 (software options, network, RMI and stream motion) by following the
    [FANUC ROS 2 Driver documentation](https://fanuc-corporation.github.io/fanuc_driver_doc/humble/).
 2. Connect the client computer to the controller and check `ping <robot ip>`.
-3. Check `robot_model:=` matches your arm (default `crx30ia`).
+3. Check `robot_model:=` matches your arm (default `crx30ia`; a CRX-5iA needs `robot_model:=crx5ia`, see
+   [Choosing the arm](#choosing-the-arm)).
 
 ```bash
 ros2 launch gungnir gungnir.full.launch.py mode:=real camera:=real robot_ip:=<robot ip> grasp_server:=<gpu ip address>
@@ -276,6 +277,24 @@ ros2 launch gungnir gungnir.full.launch.py mode:=real camera:=real \
 
 Jog the robot so the camera looks at the objects from 0.3–1 m. Do not move the robot between **Capture & Run**
 and **Approve**.
+
+### Choosing the arm
+
+Gungnir uses a FANUC **CRX-30iA** by default. For a **CRX-5iA**, add `robot_model:=crx5ia` to any of the launch
+commands above, in any mode:
+
+```bash
+ros2 launch gungnir gungnir.full.launch.py mode:=sim camera:=sim robot_model:=crx5ia grasp_server:=<gpu ip address>
+```
+
+- `robot_model:=` only accepts arms that are installed in the package (`config/robots/<model>_urdf_macro.xacro`
+  plus `config/meshes/<model>/`). A typo is refused at launch with the list of valid names.
+- Each arm can have its own MoveIt joint speed limits in `config/joint_limits_<model>.yaml` (the CRX-5iA's J1/J2
+  are faster than the CRX-30iA's). Without that file, `config/joint_limits.yaml` (the CRX-30iA's) is used. The
+  launch log prints which arm and which joint-limits file it loaded.
+- To add another CRX model: run `python3 ws_fanuc/src/gungnir/scripts/adopt_robot.py <model>` and rebuild, then,
+  with the workspace sourced, `python3 ws_fanuc/src/gungnir/scripts/make_joint_limits.py <model>` and rebuild
+  again.
 
 ## Gripper setup
 
@@ -378,6 +397,8 @@ ros2 topic echo /gungnir_gripper/state    # unknown, opening, open, closing, clo
 | Approval panel: "The planner could not plan this move" (red) | The dry run found the same problem before anything moved. Capture from another arm position. |
 | Approval panel: preview fails with `unrecognized arguments: --plan-only` | The client is using an older planner (e.g. `send_test_cmd.py`). Install the current `Cartesian_Path_Planner.py` next to the client, or pass `planner_script:=`. |
 | Approval panel: joint angles but no TCP position table | TF has no `world` frame. The planner logs `TCP poses in 'world' not reported`; check that `robot_state_publisher` is running. The move itself is not affected. |
+| `robot_model:=crx5ia` refused ("provided value 'crx5ia' is not valid. Valid options are: ...") | That arm is not installed in the package. Check that `config/robots/crx5ia_urdf_macro.xacro` exists, run `colcon build` again, or add the arm with `scripts/adopt_robot.py` (see [Choosing the arm](#choosing-the-arm)). |
+| Launch stops with "gripper_close_output:= and gripper_open_output:= ..." | The gripper output numbers are not two different whole numbers of 1 or higher. Fix the `gripper_*` arguments (defaults: close `1`, open `2`). |
 | Real robot misses the object by a constant offset | The camera position in the robot model does not match the real mount. See [Gripper geometry](#gripper-geometry). |
 | Pick stops at "Opening the gripper" / "Gripper service ... not available" | `gripper_node.py` is not running. Check the launch log for it, and that you did not launch with `gripper:=false`. |
 | Gripper answers "IO service /fanuc_gpio_controller/set_bool_io is not available" | In `mode:=real` the `fanuc_gpio_controller` spawner failed (see the launch log); in `sim`/`mock` `sim_gripper_stub.py` is not running. |
@@ -726,7 +747,7 @@ are always worked with the cropped camera frame.
 | `camera` | `auto` | camera: `auto`, `sim`, `real` or `none` |
 | `grasp_server` | – | server address, `<ip>` or `<ip>:<port>` |
 | `robot_ip` | `192.168.1.100` | robot controller address (real mode) |
-| `robot_model` | `crx30ia` | CRX model; add others with `scripts/adopt_robot.py` |
+| `robot_model` | `crx30ia` | FANUC CRX arm: `crx30ia` (CRX-30iA) or `crx5ia` (CRX-5iA); only installed arms are accepted, add others with `scripts/adopt_robot.py` (see [Choosing the arm](#choosing-the-arm)) |
 | `launch_rviz` | `true` | start RViz |
 | `launch_client` | `true` | start the web page |
 | `client_args` | – | extra client options, see above |
@@ -847,6 +868,8 @@ Gungnir/
     └── gungnir/
         ├── launch/              # gungnir.launch.py, gungnir.full.launch.py
         ├── config/              # robot, gripper and camera model; MoveIt and controller settings
+        │   ├── robots/, meshes/ # installed CRX arms (crx30ia, crx5ia)
+        │   └── joint_limits*.yaml   # MoveIt joint speed limits, one file per arm
         ├── worlds/              # simulated table scene
         └── scripts/
             ├── Gungnir_Client_ROS2.py     # web page, FastSAM, grasp approval
@@ -856,6 +879,8 @@ Gungnir/
             ├── gripper_node.py            # opens / closes the pneumatic gripper (all modes)
             ├── sim_gripper_stub.py        # fake gripper output for sim and mock
             ├── make_world.py              # makes a new random table scene
+            ├── adopt_robot.py             # installs another CRX arm into the package
+            ├── make_joint_limits.py       # writes an arm's joint_limits*.yaml
             └── ...                        # RViz and calibration helpers
 ```
 
@@ -869,6 +894,7 @@ Gungnir/
 | Best grasp, approval, two-step approach move | ✅ working in simulation |
 | TCP poses (`world`) and joint angles in the approval panel (dry run before approval) | 🚧 implemented; tested with stand-ins only, not yet in ROS 2 |
 | Moving the real robot | 🚧 not yet verified |
+| Choosing the arm: CRX-30iA (default) or CRX-5iA (`robot_model:=crx5ia`) | 🚧 implemented; not yet run in ROS 2 |
 | Gripper: open → grasp → close → back out, plus Open/Close buttons | 🚧 implemented; tested with stand-ins only, not yet in ROS 2 or on the robot |
 | Picking an object by name (prompt box, `LLM.py`) | 🚧 implemented, not yet verified on hardware |
 
@@ -895,15 +921,16 @@ GPT-6), and Gemini (Google).
 | `gripper_node.py` | Written by Claude (Opus 5.5, Nov 2026) from the author's description of the gripper wiring (two outputs, no sensors). Claude tested it with stand-in ROS modules only. | Not yet |
 | `Cartesian_Path_Planner.py` | ChatGPT helped write the MoveIt straight-line planner and the angle conversion. Claude added command-line options, comments, the rename from `send_test_cmd.py`, the two-step approach move, and (Opus 5.5, Dec 2026) the joint-angle and world-frame TCP-pose report with `--plan-only` and `--world-frame`. | Not yet, after the rename |
 | `l515_node.py` | Generated by Claude (Nov 2026) to publish the real L515 on the same ROS 2 topics as the simulated camera, with a replay mode for saved captures. The exact model version was not recorded. | Yes, with the real L515 in mock mode |
-| `gungnir.launch.py` | Written by the author (earlier AI help was not recorded). Claude made start-up safer, finds the L515 driver automatically, stops leftover Gazebo processes, and starts the gripper node with its launch arguments. | Not yet |
+| `gungnir.launch.py` | Written by the author (earlier AI help was not recorded). Claude made start-up safer, finds the L515 driver automatically, stops leftover Gazebo processes, added the CRX-5iA choice (`robot_model:=` limited to installed arms, per-arm joint limits; Opus 5.5, Nov 2026), and (Opus 5.5, Dec 2026) starts the gripper node with its `gripper_*` launch arguments. | Not yet |
 | `gungnir.full.launch.py` | Written by Claude (Nov 2026). ChatGPT added a default client path; Claude then fixed how the client, its Python environment and the planner are found, and passes `--no-gripper` when `gripper:=false`. | Yes, except the gripper change |
 | `setup.py` | Started by Claude as `install.py` (Jetson GPU setup). ChatGPT added the virtual-environment handling and ROS 2 installation. Claude added the ROS 2 workspace build. The TensorFlow operator build was not written by Claude. | Yes, except the workspace build |
+| `make_joint_limits.py` | Written by the author. Claude (Opus 5.5, Nov 2026) changed only where it writes: `config/joint_limits_<model>.yaml` for any arm other than the default. | Not yet |
 | `requirements.txt`, `constraints.txt` | Written by Claude (version limits and platform choices). | Yes |
 | `gungnir_geometry.urdf.xacro` | The camera mount position was calculated with Claude from the Onshape model, the L515 datasheet and the camera's factory calibration. | Yes, values verified |
-| `gungnir_backends.xacro`, `package.xml`, `CMakeLists.txt` | Generated by the MoveIt Setup Assistant and edited by the author; Claude made small fixes (a missing mock interface, dependencies, installing the planner and the gripper node). | Not yet |
+| `gungnir_backends.xacro`, `package.xml`, `CMakeLists.txt` | Generated by the MoveIt Setup Assistant and edited by the author; Claude made small fixes (a missing mock interface, dependencies including `std_srvs`/`std_msgs` for the gripper node, installing the planner and the gripper node). | Not yet |
 | `IntelRealsense_Driver/` | ChatGPT and other assistants investigated the Python compatibility problem, designed the native Windows and Linux backends, and wrote the wrapper, setup scripts and documentation. | Syntax checked by the AI; the camera has since worked on Linux (mock mode) |
 | `Archive/` | `Gungnir_Client.py` was written by Claude; parts of `Odin.py` were suggested by Claude; for `L515.py`, Gemini provided the intrinsics code and Claude helped debug. | `Gungnir_Client.py` yes; others not recorded |
-| `README.md` | Written with Claude (Nov 2026) from the code in this repository, including the diagrams and this summary. Claude (Opus 5.5) later added the gripper sections and the approval-panel / planner-output sections, and (Dec 2026) merged the `main` and `LLM-Box` versions of this file, restoring the markdown formatting and updating the diagrams for the gripper and dry-run steps. Claude checked the diagrams render but did not run the commands. | Not yet |
+| `README.md` | Written with Claude (Nov 2026) from the code in this repository, including the diagrams and this summary. Claude (Opus 5.5) later added the gripper sections and the approval-panel / planner-output sections, and (Dec 2026) merged the `main` and `LLM-Box` versions of this file, restoring the markdown formatting and updating the diagrams for the gripper and dry-run steps, then added the CRX-5iA arm choice and the gripper launch checks. Claude checked the diagrams render but did not run the commands. | Not yet |
 
 **All other files** in this repository (for example the simulation helpers in `ws_fanuc/src/gungnir/scripts/`, the tools in `ws_fanuc/src/gungnir/`, `LLM.py`, `Get_Sample_Image.py`, `move_to_pose.py` and `compile_tf_ops.sh`) were written without AI. The files in `legacy/` were generated by the MoveIt Setup Assistant.
 

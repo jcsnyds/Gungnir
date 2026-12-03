@@ -6,6 +6,8 @@
   (geometry_msgs and moveit_msgs, which scripts/Cartesian_Path_Planner.py imports) and this comment. Claude
   checked that the file still parses with catkin_pkg, the library ROS uses to read package.xml, but has NOT
   built the package with colcon. Reviewed and tested by: not yet reviewed or tested by the author.
+  Claude (Anthropic; Claude Opus 5.5 via claude.ai), December 2026, added the std_srvs and std_msgs <exec_depend>
+  entries (marked below) that scripts/gripper_node.py imports. Checked with catkin_pkg; not built with colcon.
 -->
 <package format="3">
   <name>gungnir</name>
@@ -68,6 +70,10 @@
   <exec_depend>moveit_msgs</exec_depend>
 
   <exec_depend>visualization_msgs</exec_depend>
+  <!-- Imported by scripts/gripper_node.py: std_srvs/Trigger (the /gungnir_gripper/open and /close services) and
+       std_msgs/String (the /gungnir_gripper/state topic). fanuc_msgs (SetBoolIO, IOType) is already listed above. -->
+  <exec_depend>std_srvs</exec_depend>
+  <exec_depend>std_msgs</exec_depend>
 
 
   <export>

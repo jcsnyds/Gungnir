@@ -1,0 +1,43 @@
+# AI use: written by Claude (Anthropic; Claude Opus 5.5 via claude.ai), November 2026, in the same format that
+# scripts/make_joint_limits.py produces, from the velocity limits in config/robots/crx5ia_urdf_macro.xacro
+# (J1-J2 150 deg/s, J3 180 deg/s, J4-J6 225 deg/s). Regenerate it with:
+#   python3 scripts/make_joint_limits.py crx5ia
+# MoveIt uses this file instead of joint_limits.yaml (the CRX-30iA limits) when the launch runs with
+# robot_model:=crx5ia. Not yet tested with ROS 2 by the author.
+#
+# Velocity limits come from the URDF; acceleration limits are not set.
+# The scaling factors make MoveIt plan at 10 % of the maximum speed unless a caller asks for more.
+default_velocity_scaling_factor: 0.1
+default_acceleration_scaling_factor: 0.1
+
+joint_limits:
+  J1:
+    has_velocity_limits: true
+    max_velocity: 2.61799387799   # 150 deg/s
+    has_acceleration_limits: false
+    max_acceleration: 0
+  J2:
+    has_velocity_limits: true
+    max_velocity: 2.61799387799   # 150 deg/s
+    has_acceleration_limits: false
+    max_acceleration: 0
+  J3:
+    has_velocity_limits: true
+    max_velocity: 3.14159265359   # 180 deg/s
+    has_acceleration_limits: false
+    max_acceleration: 0
+  J4:
+    has_velocity_limits: true
+    max_velocity: 3.92699081699   # 225 deg/s
+    has_acceleration_limits: false
+    max_acceleration: 0
+  J5:
+    has_velocity_limits: true
+    max_velocity: 3.92699081699   # 225 deg/s
+    has_acceleration_limits: false
+    max_acceleration: 0
+  J6:
+    has_velocity_limits: true
+    max_velocity: 3.92699081699   # 225 deg/s
+    has_acceleration_limits: false
+    max_acceleration: 0

@@ -4,6 +4,9 @@
 # Cartesian_Path_Planner.py` works and the planner is part of the built package. Claude tested the install()
 # commands with a plain CMake project (the ament lines replaced by nothing) but has NOT built the package with
 # colcon or ROS 2.
+# Claude (Anthropic; Claude Opus 5.5 via claude.ai), December 2026, added scripts/gripper_node.py to the installed
+# programs (so gungnir.launch.py can start it and `ros2 run gungnir gripper_node.py` works), with its comment.
+# Not built with colcon by Claude.
 # Reviewed and tested by: not yet reviewed or tested by the author.
 
 # Oldest CMake version this file works with (Ubuntu 22.04 / ROS 2 Humble ships 3.22).
@@ -32,6 +35,9 @@ install(PROGRAMS
   scripts/sim_camera_adapter.py
   # Simulation: stands in for the gripper.
   scripts/sim_gripper_stub.py
+  # The pneumatic gripper (all modes): gungnir.launch.py starts it as a node, and the client runs it as a one-shot
+  # command (gripper_node.py open|close). Also by hand: ros2 run gungnir gripper_node.py open
+  scripts/gripper_node.py
   # Intel RealSense L515 camera node (real camera).
   scripts/l515_node.py
   # Live camera viewer.

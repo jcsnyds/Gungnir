@@ -5,6 +5,7 @@
     ros2 launch gungnir gungnir.full.launch.py mode:=sim client_args:="--min-score 0.3 --move-speed 0.1"
     ros2 launch gungnir gungnir.full.launch.py mode:=sim launch_client:=false     # same as gungnir.launch.py
     ros2 launch gungnir gungnir.full.launch.py mode:=sim robot_model:=crx5ia      # CRX-5iA instead of CRX-30iA
+    ros2 launch gungnir gungnir.full.launch.py mode:=sim gripper:=false           # move only, no gripper
 
 What this file does:
   1. Includes gungnir.launch.py unchanged (arm backend, MoveIt, RViz, camera, Gazebo, ...). Every argument of
@@ -58,6 +59,11 @@ Gazebo, the robot or the camera.
 Reviewed and tested by: Ryan Poliquin.
 Claude (Anthropic; Claude Opus 5.5 via claude.ai), November 2026: added the robot_model:=crx5ia usage example
 above. No code change: robot_model is declared in gungnir.launch.py and reaches it from the command line.
+Claude (Anthropic; Claude Opus 5.5 via claude.ai), December 2026, at the author's request: with gripper:=false
+(declared in gungnir.launch.py, which then starts no gripper node) the client is now started with --no-gripper,
+unless client_args already contains it or the client is an older one without that option. Added the
+gripper:=false usage example above. Claude checked this with py_compile and against stand-in launch modules; it
+has NOT been run with ROS 2.
 """
 
 import os
@@ -307,7 +313,18 @@ def client_setup(context, *args, **kwargs):
                                             "planner_script:=/path/to/planner.py"))
     # Anything else for the client, e.g. client_args:="--min-score 0.3 --move-speed 0.1 --approval-timeout 60".
     # (Do not add --swap-rb here if camera_swap_rb:=true already swaps the colours in l515_node.)
-    cmd += shlex.split(arg("client_args"))
+    extra_args = shlex.split(arg("client_args"))
+    cmd += extra_args
+    # gripper:=false (declared in gungnir.launch.py) starts no gripper node, so the client must not try to open or
+    # close the gripper either: pass --no-gripper, and an approved move then only moves the arm. Like "mode" above,
+    # the value is read from the launch configurations with gungnir.launch.py's default ("true") as fallback.
+    gripper_on = context.launch_configurations.get("gripper", "true") == "true"
+    if not gripper_on and "--no-gripper" not in extra_args:
+        if _client_has_option(script, "--no-gripper"):
+            cmd.append("--no-gripper")
+            messages.append(LogInfo(msg="[gungnir] gripper:=false: the client is started with --no-gripper "
+                                        "(approved moves only move the arm)."))
+        # An older client without the gripper feature never touches the gripper, so it needs nothing extra.
 
     # ---- 4. The process ----------------------------------------------------------------------------------
     client = ExecuteProcess(

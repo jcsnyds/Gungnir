@@ -34,6 +34,18 @@ robot_model argument usable for a CRX-5iA as well as the default CRX-30iA:
   * The launch prints which arm and which joint-limits file it uses.
   Claude checked this with py_compile and ran the two new helper functions against the package folder; it has
   NOT been run with ROS 2, Gazebo, MoveIt or a real CRX-5iA.
+Claude (Anthropic; Claude Opus 5.5 via claude.ai), December 2026, at the author's request, wired the pneumatic
+gripper node (scripts/gripper_node.py, already in the repository) into the launch:
+  * new launch arguments gripper, gripper_io_type, gripper_close_output, gripper_open_output,
+    gripper_actuation_time and gripper_pulse (defaults match gripper_node.py's own defaults and the README);
+  * gripper_node.py is started as the node "gungnir_gripper" in EVERY mode (sim, mock and real) unless
+    gripper:=false. Only the thing that answers its output writes changes with the mode: sim_gripper_stub.py in
+    sim/mock, FANUC's fanuc_gpio_controller in real (both were already started here, unchanged);
+  * the output numbers and times are checked here (_gripper_node()), so a typo stops the launch with a clear
+    message instead of the node exiting later.
+  Claude checked this with py_compile and ran _gripper_node() and the whole launch_setup() against stand-in launch
+  modules (all three modes, gripper true/false, bad values); it has NOT been run with ROS 2, Gazebo, the robot or
+  the gripper.
 Reviewed and tested by: not yet reviewed or tested by the author.
 """
 import importlib.util  # checks whether python3 can already import the l515 wrapper (no camera is opened)
@@ -268,6 +280,62 @@ def _joint_limits_file(pkg_share, model):
     return os.path.join("config", "joint_limits.yaml")
 
 
+# ======================================================================================================
+# The pneumatic gripper (gripper:=true, the default)
+# ======================================================================================================
+# gripper_node.py offers /gungnir_gripper/open and /gungnir_gripper/close and switches two robot outputs through
+# /fanuc_gpio_controller/set_bool_io. That service is answered by sim_gripper_stub.py in sim/mock (it only logs)
+# and by FANUC's fanuc_gpio_controller in real mode (it writes the outputs on the controller). Both of those are
+# started below in launch_setup() regardless of this argument; this section only adds the gripper node itself.
+GRIPPER_NODE_NAME = "gungnir_gripper"  # must match NODE_NAME in gripper_node.py (the client calls its services)
+GRIPPER_IO_TYPES = ["RO", "DO"]        # output types gripper_node.py accepts (FANUC's set_bool_io also takes F)
+
+
+def _gripper_node(arg):
+    """Build the gripper_node.py Node from the gripper_* launch arguments, or return None for gripper:=false.
+
+    `arg` is launch_setup's helper that turns a launch argument into a string. Launch arguments are always text,
+    so the numbers are converted here; the converted Python types (int, float, bool) must match the types that
+    gripper_node.py declares for its parameters, or ROS refuses to set them.
+    Raises RuntimeError with a readable message for impossible values (the same style as the camera checks in
+    launch_setup), so a typo stops the launch at once instead of the node exiting with code 2 later.
+    """
+    # gripper:=false: no gripper node at all. gungnir.full.launch.py then also passes --no-gripper to the client,
+    # so an approved move only moves the arm (the behaviour from before the gripper existed).
+    if arg("gripper") != "true":
+        return None
+    # The two output numbers: whole numbers, 1 or higher, and different from each other (one coil each).
+    try:
+        close_output = int(arg("gripper_close_output"))
+        open_output = int(arg("gripper_open_output"))
+    except ValueError:
+        raise RuntimeError("gripper_close_output:= and gripper_open_output:= must be whole numbers, e.g. 1 and 2 "
+                           f"(got '{arg('gripper_close_output')}' and '{arg('gripper_open_output')}').") from None
+    if close_output < 1 or open_output < 1:
+        raise RuntimeError("gripper_close_output:= and gripper_open_output:= must be 1 or higher "
+                           "(they are output numbers, e.g. 1 = RO[1]).")
+    if close_output == open_output:
+        raise RuntimeError(f"gripper_close_output:= and gripper_open_output:= are both {close_output}. The close coil "
+                           "and the open coil need two DIFFERENT outputs (defaults: close 1, open 2).")
+    # How long the jaws need to move (no sensors, so the node simply waits this long before reporting done).
+    try:
+        actuation_time = float(arg("gripper_actuation_time"))
+    except ValueError:
+        raise RuntimeError(f"gripper_actuation_time:= must be a number of seconds, e.g. 1.0 "
+                           f"(got '{arg('gripper_actuation_time')}').") from None
+    if actuation_time < 0.0:
+        raise RuntimeError("gripper_actuation_time:= cannot be negative.")
+    return Node(package=PKG, executable="gripper_node.py", name=GRIPPER_NODE_NAME, output="screen",
+                parameters=[{
+                    "io_type": arg("gripper_io_type"),       # "RO" (end-effector connector) or "DO"
+                    "close_output": close_output,            # e.g. 1 -> RO[1] drives the CLOSE coil
+                    "open_output": open_output,              # e.g. 2 -> RO[2] drives the OPEN coil
+                    "actuation_time": actuation_time,        # seconds to wait after switching
+                    "pulse": arg("gripper_pulse") == "true",  # True: switch the output off again afterwards
+                    # No use_sim_time on purpose: the node only waits with wall-clock sleeps, never ROS time.
+                }])
+
+
 def launch_setup(context, *args, **kwargs):
     arg = lambda name: LaunchConfiguration(name).perform(context)  # noqa: E731
     mode = arg("mode")
@@ -344,6 +412,11 @@ def launch_setup(context, *args, **kwargs):
     # Same service name as FANUC's gpio controller: /fanuc_gpio_controller/set_bool_io
     gripper_stub = Node(package=PKG, executable="sim_gripper_stub.py", output="screen",
                         parameters=[{"use_sim_time": sim}])
+    # The gripper node itself (open/close services for the client), or None with gripper:=false. Built here, before
+    # anything is started, so a bad gripper_* value stops the launch straight away (see _gripper_node).
+    gripper_node = _gripper_node(arg)
+    # [gripper_node] or []: added to the node list of every mode below.
+    gripper_nodes = [gripper_node] if gripper_node is not None else []
 
     # ---- camera + scene helpers (any mode) ----
     extras = []
@@ -383,7 +456,8 @@ def launch_setup(context, *args, **kwargs):
         nodes = [rsp, control_node, jsb, jtc]
         # FANUC's mock macro lacks an interface their gpio controller needs, so mock uses the stub.
         nodes.append(_spawner("fanuc_gpio_controller") if mode == "real" else gripper_stub)
-        return [arm_message] + nodes + extras + [move_group, rviz]
+        # The gripper node talks to whichever of the two was just added (same service name in both cases).
+        return [arm_message] + nodes + gripper_nodes + extras + [move_group, rviz]
 
     # ---- sim ----
     # (Left-over Gazebo processes were already stopped at the top of launch_setup.)
@@ -435,7 +509,8 @@ def launch_setup(context, *args, **kwargs):
                 EmitEvent(event=Shutdown(reason="controller spawner failed"))]
 
     later = RegisterEventHandler(OnProcessExit(target_action=jtc, on_exit=start_moveit_if_controllers_ok))
-    nodes = [cleanup_on_exit, gazebo, gui, rsp, bridge, spawn, gripper_stub, jsb, jtc, later]
+    # gripper_nodes follows gripper_stub: in sim the stub answers the gripper node's output writes.
+    nodes = [cleanup_on_exit, gazebo, gui, rsp, bridge, spawn, gripper_stub] + gripper_nodes + [jsb, jtc, later]
     if camera == "sim":
         nodes.append(Node(package=PKG, executable="sim_camera_adapter.py", output="screen",
                           parameters=[os.path.join(pkg_share, "config", "sim_camera_noise.yaml"),
@@ -473,6 +548,20 @@ def generate_launch_description():
         DeclareLaunchArgument("robot_model", default_value=DEFAULT_ROBOT_MODEL, choices=_available_robot_models(),
                               description="FANUC CRX arm: crx30ia (default, CRX-30iA) or crx5ia (CRX-5iA). "
                                           "Other arms: add them with scripts/adopt_robot.py <model> and rebuild."),
+        # ---- pneumatic gripper (see _gripper_node and "Gripper setup" in README.md) ----
+        DeclareLaunchArgument("gripper", default_value="true", choices=["true", "false"],
+                              description="Start gripper_node.py (false = no gripper; the client then only moves)."),
+        DeclareLaunchArgument("gripper_io_type", default_value="RO", choices=GRIPPER_IO_TYPES,
+                              description="Output type the valve is wired to: RO (end-effector connector) or DO."),
+        DeclareLaunchArgument("gripper_close_output", default_value="1",
+                              description="Output number of the CLOSE coil (1 = RO[1], pin 7 of the EE connector)."),
+        DeclareLaunchArgument("gripper_open_output", default_value="2",
+                              description="Output number of the OPEN coil (2 = RO[2], pin 6); must differ from the "
+                                          "close one."),
+        DeclareLaunchArgument("gripper_actuation_time", default_value="1.0",
+                              description="Seconds to wait after switching before reporting done (no sensors)."),
+        DeclareLaunchArgument("gripper_pulse", default_value="false", choices=["true", "false"],
+                              description="true = switch the output off again after the actuation time."),
         DeclareLaunchArgument("robot_ip", default_value="192.168.1.100"),
         DeclareLaunchArgument("launch_rviz", default_value="true"),
         DeclareLaunchArgument("motion_control", default_value="1"),
