@@ -7,12 +7,13 @@ project-local .venv/ or venv/, or creates .venv/ automatically when needed:
     python setup.py                      # install dependencies, setup RealSense, then verify
     python setup.py --skip-realsense     # dependencies and verification only
     python setup.py --skip-verify        # install without final smoke tests
-    python setup.py --skip-tf-ops        # skip Jetson-only TensorFlow CUDA-op compilation
+    python setup.py --skip-tf-ops        # skip the TensorFlow CUDA-op build (Jetson) / check and rebuild (x86-64 GPU PC)
     python setup.py --skip-ros-setup      # skip automatic apt-based ROS setup (advanced)
     python setup.py --skip-ros-build     # skip building the ROS 2 workspace (ws_fanuc) with colcon
     python setup.py --skip-rosdep        # build the workspace without running rosdep first
     python setup.py --clean-ros-build    # delete ws_fanuc/build, install and log, then build from scratch
     python setup.py --force-ros-build    # build the workspace even on an ARM64 (Jetson) computer
+    python setup.py --skip-llm           # do not build llama-server / download Gemma 4 for LLM cropping
 
 Segmentation in Gungnir_Client.py uses FastSAM (Ultralytics). Its weights are downloaded
 automatically the first time the client runs, so this installer has no checkpoint step; the
@@ -50,7 +51,22 @@ the gungnir package. Claude checked these additions with py_compile under Python
 stand-ins for apt, rosdep and colcon (command order, flags, failure handling, the venv PATH clean-up, and the
 main() branching). They have NOT been run with the real apt, rosdep, colcon or ROS 2, and the rest of setup.py was
 not re-run.
-Reviewed and tested by: Ryan Poliquin
+Claude (Anthropic; Claude Opus 5.5 via claude.ai), December 2026, added the x86-64 GPU-server setup so an ordinary
+Linux or WSL2 PC with an NVIDIA GPU can run ContactGraspnet_Server.py: the X86_64_LINUX, TF_OPS_ROOT, COMPILE_TF_OPS
+and TF_OPS_CHECK constants; has_nvidia_gpu(), gpu_summary(), is_wsl(), pip_cuda_lib_dirs(), tf_gpu_env(),
+pip_cuda_release(), nvcc_release(), find_cuda_toolkit(), print_cuda_toolkit_help() and prepare_x86_gpu_server();
+the call to it in main(); the grasp-server checks in verify(); and the wider --skip-tf-ops meaning. The steps follow
+the manual setup that the author completed successfully on RyansW-Station (WSL2, RTX A2000 Laptop GPU) on
+2026-12-02: tf-keras, pip's CUDA 12 folders on LD_LIBRARY_PATH, and compile_tf_ops.sh with a matching CUDA toolkit.
+Claude checked the new code with py_compile and ran its helpers against stand-ins (a fake site-packages tree, fake
+nvidia-smi and nvcc programs, and stubbed pip/subprocess calls for each branch of prepare_x86_gpu_server()). The
+author's first real run (2026-12-02) showed that TF_OPS_CHECK wrongly pinned the CPU-only 3d_interpolation operator
+to the GPU; Claude then moved that operator to the CPU in the check (not yet re-run by the author).
+Claude (Anthropic; Claude Opus 5.5 via claude.ai), December 2026, also added START_LLM_SERVER, prepare_llm_server(),
+its call in main() on x86-64 Linux, the --skip-llm option and the openai check in verify(), so a client PC gets the
+Gemma 4 llama-server for LLM cropping. Checked with py_compile and stand-ins only; not yet run by the author.
+Reviewed and tested by: Ryan Poliquin (everything except the December 2026 x86-64 GPU-server additions above,
+which have not yet been reviewed or tested by the author)
 """
 
 from __future__ import annotations
@@ -59,8 +75,10 @@ import argparse
 import importlib.metadata as metadata
 import os
 import platform
+import re  # reads the CUDA release ("12.9") out of `nvcc --version` (x86-64 GPU-server setup)
 import subprocess
 import sys
+import sysconfig  # sysconfig.get_paths()["purelib"]: the venv's site-packages folder (x86-64 GPU-server setup)
 import tempfile
 from pathlib import Path
 import shlex
@@ -102,6 +120,52 @@ ROS_GENERATED_DIRS = ("build", "install", "log")
 TORCH_INDEX = "https://download.pytorch.org/whl/cu132"
 
 AARCH64_LINUX = IS_LINUX and platform.machine().lower() in ("aarch64", "arm64")
+# An ordinary 64-bit Intel/AMD PC running Linux (including WSL2). With an NVIDIA GPU it can be the grasp server.
+X86_64_LINUX = IS_LINUX and platform.machine().lower() in ("x86_64", "amd64")
+# Contact-GraspNet's three PointNet++ TensorFlow operators (custom CUDA/C++ code). On the Jetson they are built as
+# tf_*_so.so; on any other machine compile_tf_ops.sh saves them as tf_*_so_<machine>.so (e.g. ..._x86_64.so), and
+# the loaders tf_sampling.py / tf_grouping.py / tf_interpolate.py pick the file that matches the machine.
+TF_OPS_ROOT = ROOT / "contact_graspnet" / "pointnet2" / "tf_ops"
+# The build script used on x86-64 (it detects the GPU architecture and names the output files by machine).
+COMPILE_TF_OPS = ROOT / "compile_tf_ops.sh"
+# Builds llama.cpp's llama-server and downloads the Gemma 4 model that LLM.py uses for capture-time cropping
+# (`--install-only` does just that, without starting the server).
+START_LLM_SERVER = ROOT / "start_llm_server.py"
+
+# Loads the three operators through the repo's own Python wrappers (so the machine-specific file is chosen exactly
+# as the server will choose it) and RUNS each one on the GPU inside a TensorFlow 1 session. Running matters:
+# building the graph alone would succeed even if the GPU kernels were broken.
+# The tf_ops folder is passed as the first command-line argument (sys.argv[1]).
+TF_OPS_CHECK = """
+import os, sys
+import numpy as np
+ops_dir = sys.argv[1]
+# Make the three wrapper modules importable (each lives in its own sub-folder).
+for sub in ("sampling", "grouping", "3d_interpolation"):
+    sys.path.insert(0, os.path.join(ops_dir, sub))
+import tensorflow.compat.v1 as tf
+tf.disable_eager_execution()  # TF1 graph mode, as Contact-GraspNet uses
+from tf_sampling import farthest_point_sample, gather_point
+from tf_grouping import query_ball_point, group_point
+from tf_interpolate import three_nn, three_interpolate
+# sampling and grouping have CUDA kernels: pin them to the GPU so a broken GPU build is caught.
+with tf.device("/GPU:0"):
+    xyz = tf.constant(np.random.rand(2, 1024, 3).astype(np.float32))       # 2 clouds of 1024 random points
+    new_xyz = gather_point(xyz, farthest_point_sample(128, xyz))           # sampling: pick 128 spread-out points
+    idx, _ = query_ball_point(0.3, 16, xyz, new_xyz)                       # grouping: 16 neighbours per point
+    grouped = group_point(xyz, idx)
+# 3d_interpolation registers CPU kernels only (it has no .cu file), so it runs on the CPU, exactly as in the real
+# model. Pinning it to the GPU fails with "no supported kernel for GPU devices", even when the build is fine.
+with tf.device("/CPU:0"):
+    dist, nn_idx = three_nn(xyz, new_xyz)                                  # interpolation: 3 nearest neighbours
+    feats = tf.constant(np.random.rand(2, 128, 8).astype(np.float32))
+    interp = three_interpolate(feats, nn_idx, tf.ones_like(dist) / 3.0)
+config = tf.ConfigProto()
+config.gpu_options.allow_growth = True  # take GPU memory only as needed (small GPUs, shared with other programs)
+with tf.Session(config=config) as session:
+    a, b, c = session.run([new_xyz, grouped, interp])
+print("sampling", a.shape, "| grouping", b.shape, "| interpolate", c.shape)
+"""
 
 TF_CHECK = """
 import math, sys
@@ -958,6 +1022,250 @@ for relative in (
     log("Contact-GraspNet custom operators compiled and loaded")
 
 
+# ======================================================================================
+# x86-64 Linux / WSL2 PC as the grasp server (ContactGraspnet_Server.py)
+# ======================================================================================
+def has_nvidia_gpu() -> bool:
+    """True if `nvidia-smi` exists and lists at least one GPU.
+
+    On WSL2, nvidia-smi comes from the Windows NVIDIA driver (in /usr/lib/wsl/lib), so this also works there.
+    A PC without an NVIDIA GPU can still run the client; it just cannot be the grasp server.
+    """
+    if shutil.which("nvidia-smi") is None:
+        return False
+    result = subprocess.run(["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"],
+                            capture_output=True, text=True)
+    # Success and at least one non-empty line (one line per GPU).
+    return result.returncode == 0 and bool(result.stdout.strip())
+
+
+def gpu_summary() -> str:
+    """One line describing the first GPU, e.g. "NVIDIA RTX A2000 Laptop GPU, compute capability 8.6, 4096 MiB"."""
+    result = subprocess.run(["nvidia-smi", "--query-gpu=name,compute_cap,memory.total", "--format=csv,noheader"],
+                            capture_output=True, text=True)
+    if result.returncode != 0 or not result.stdout.strip():
+        return "unknown GPU"
+    # Only the first GPU; the server uses GPU 0.
+    name, cap, memory = (part.strip() for part in result.stdout.splitlines()[0].split(","))
+    return f"{name}, compute capability {cap}, {memory}"
+
+
+def is_wsl() -> bool:
+    """True when running inside WSL (the Linux kernel string mentions Microsoft)."""
+    try:
+        return "microsoft" in Path("/proc/version").read_text().lower()
+    except OSError:
+        return False
+
+
+def pip_cuda_lib_dirs() -> list[str]:
+    """Folders with pip's CUDA 12 libraries: <venv site-packages>/nvidia/<package>/lib.
+
+    `tensorflow[and-cuda]` installs the CUDA libraries there. TensorFlow 2.21 finds most of them on its own, but
+    its search list leaves out nvidia/cusolver/lib, so it reports "Cannot dlopen some GPU libraries" and sees no
+    GPU unless these folders are on LD_LIBRARY_PATH. ContactGraspnet_Server.py adds them itself
+    (pip_cuda_lib_dirs() there); this copy is for the checks that setup.py runs.
+
+    Folders named like "cu13" are skipped: they hold PyTorch's CUDA 13 libraries, which TensorFlow must not mix
+    with its CUDA 12 ones.
+    """
+    # setup.py re-runs itself inside the venv, so "purelib" is the venv's site-packages folder.
+    nvidia = Path(sysconfig.get_paths()["purelib"]) / "nvidia"
+    if not nvidia.is_dir():
+        return []
+    return [str(package / "lib") for package in sorted(nvidia.iterdir())
+            if not re.fullmatch(r"cu\d+", package.name) and (package / "lib").is_dir()]
+
+
+def tf_gpu_env() -> dict:
+    """Environment for running TensorFlow on the GPU the way the server does.
+
+    TF_USE_LEGACY_KERAS=1: Contact-GraspNet's tf.compat.v1.layers need legacy Keras (tf-keras).
+    LD_LIBRARY_PATH: pip's CUDA 12 folders first (see pip_cuda_lib_dirs()), then whatever was there before.
+    """
+    env = {**os.environ, "TF_USE_LEGACY_KERAS": "1"}
+    current = [p for p in env.get("LD_LIBRARY_PATH", "").split(":") if p]  # drop empty entries
+    dirs = [d for d in pip_cuda_lib_dirs() if d not in current]
+    if dirs:
+        env["LD_LIBRARY_PATH"] = ":".join(dirs + current)
+    return env
+
+
+def pip_cuda_release() -> str | None:
+    """The CUDA release of pip's CUDA runtime as "major.minor" (e.g. "12.9"), or None if it is not installed.
+
+    The TensorFlow operators must be compiled with a CUDA toolkit of the same major version (12), and ideally the
+    same release, because at run time they use the CUDA runtime library that TensorFlow loaded from pip.
+    """
+    try:
+        version = metadata.version("nvidia-cuda-runtime-cu12")  # e.g. "12.9.79"
+    except metadata.PackageNotFoundError:
+        return None
+    return ".".join(version.split(".")[:2])
+
+
+def nvcc_release(cuda_home: Path) -> str | None:
+    """The release printed by <cuda_home>/bin/nvcc --version (e.g. "12.9"), or None if nvcc is missing/broken."""
+    nvcc = cuda_home / "bin" / "nvcc"
+    if not nvcc.is_file():
+        return None
+    result = subprocess.run([str(nvcc), "--version"], capture_output=True, text=True)
+    # The last lines read e.g. "Cuda compilation tools, release 12.9, V12.9.86".
+    match = re.search(r"release (\d+\.\d+)", result.stdout)
+    return match.group(1) if match else None
+
+
+def find_cuda_toolkit(wanted: str | None) -> tuple[Path | None, str | None]:
+    """Find a CUDA toolkit (nvcc + headers) usable for building the operators.
+
+    wanted: the pip CUDA runtime release (e.g. "12.9").
+    Returns (CUDA_HOME, its release), or (None, None) if no toolkit of the same MAJOR version is installed.
+    Candidates, best first: $CUDA_HOME, /usr/local/cuda-<wanted>, /usr/local/cuda, the nvcc on PATH.
+    """
+    candidates = []
+    if os.environ.get("CUDA_HOME"):
+        candidates.append(Path(os.environ["CUDA_HOME"]))
+    if wanted:
+        candidates.append(Path(f"/usr/local/cuda-{wanted}"))  # the exact release, if installed side by side
+    candidates.append(Path("/usr/local/cuda"))                  # the default symlink set by NVIDIA's packages
+    nvcc_on_path = shutil.which("nvcc")
+    if nvcc_on_path:
+        candidates.append(Path(nvcc_on_path).resolve().parent.parent)  # .../bin/nvcc -> CUDA_HOME
+    for home in candidates:
+        release = nvcc_release(home)
+        if release is None:
+            continue
+        # A different MAJOR version (e.g. a CUDA 13 toolkit with TensorFlow's CUDA 12 runtime) is not usable.
+        if wanted and release.split(".")[0] != wanted.split(".")[0]:
+            print(f"    Ignoring the CUDA {release} toolkit in {home}: TensorFlow uses CUDA {wanted}.")
+            continue
+        return home, release
+    return None, None
+
+
+def print_cuda_toolkit_help(release: str | None) -> None:
+    """Explain how to install the CUDA toolkit that the operator build needs (it is several GB, so not automatic)."""
+    release = release or "12.9"
+    package = "cuda-toolkit-" + release.replace(".", "-")  # e.g. cuda-toolkit-12-9
+    if is_wsl():
+        repo = "wsl-ubuntu"
+    else:
+        # NVIDIA's repository names follow the Ubuntu release: ubuntu2204, ubuntu2404, ...
+        try:
+            version_id = next(line.split("=", 1)[1].strip().strip('"')
+                              for line in Path("/etc/os-release").read_text().splitlines()
+                              if line.startswith("VERSION_ID="))
+        except (OSError, StopIteration):
+            version_id = "22.04"
+        repo = "ubuntu" + version_id.replace(".", "")
+    print(
+        f"\n    To build the operators, install the CUDA {release} toolkit (compiler and headers only, ~9 GB), then run\n"
+        f"    setup.py again (or: bash compile_tf_ops.sh):\n\n"
+        f"        cd /tmp\n"
+        f"        wget https://developer.download.nvidia.com/compute/cuda/repos/{repo}/x86_64/cuda-keyring_1.1-1_all.deb\n"
+        f"        sudo dpkg -i cuda-keyring_1.1-1_all.deb\n"
+        f"        sudo apt-get update\n"
+        f"        sudo apt-get -y install {package}\n"
+    )
+    if is_wsl():
+        print("    On WSL install ONLY the cuda-toolkit-* package: the 'cuda', 'cuda-X-Y' and 'cuda-drivers' packages\n"
+              "    try to add a Linux GPU driver, which breaks GPU access in WSL (WSL uses the Windows driver).")
+
+
+def prepare_x86_gpu_server(skip_tf_ops: bool) -> None:
+    """Get an x86-64 Linux/WSL2 PC with an NVIDIA GPU ready to run ContactGraspnet_Server.py.
+
+    1. Install tf-keras (legacy Keras) at the installed TensorFlow's version.
+    2. Check that TensorFlow sees the GPU (with pip's CUDA folders on LD_LIBRARY_PATH, as the server does).
+    3. Check that the PointNet++ operators load and run. The repository ships x86-64 builds
+       (tf_*_so_x86_64.so, TensorFlow 2.21, CUDA 12.9, sm_86 + PTX so newer GPUs work too); if they do not work
+       here, rebuild them with compile_tf_ops.sh when a matching CUDA toolkit is installed, otherwise explain how
+       to install one.
+
+    Nothing here is fatal: a PC that only runs the client still finishes setup; verify() reports what failed.
+    """
+    if not has_nvidia_gpu():
+        log("No NVIDIA GPU found (nvidia-smi): skipping grasp-server setup. This PC can still run the client.")
+        if is_wsl():
+            print("    On WSL, install the NVIDIA driver in WINDOWS (not inside WSL), then reopen the WSL terminal.")
+        return
+    log(f"Preparing this PC as a grasp server: {gpu_summary()}")
+
+    # --- 1. tf-keras ------------------------------------------------------------------------------------------------
+    try:
+        tf_version = metadata.version("tensorflow")  # e.g. "2.21.0"
+    except metadata.PackageNotFoundError:
+        print("    WARNING: TensorFlow is not installed in this environment; check the requirements step above.")
+        return
+    major_minor = ".".join(tf_version.split(".")[:2])  # "2.21"
+    next_minor = f"{major_minor.split('.')[0]}.{int(major_minor.split('.')[1]) + 1}"  # "2.22"
+    log(f"Installing legacy Keras (tf-keras {major_minor}) for tf.compat.v1.layers")
+    # --no-deps: tf-keras must not pull in a different TensorFlow than the one already installed.
+    pip("install", "--no-deps", f"tf-keras>={major_minor},<{next_minor}")
+
+    # --- 2. TensorFlow on the GPU -----------------------------------------------------------------------------------
+    if subprocess.run([PY, "-c", TF_CHECK], env=tf_gpu_env()).returncode != 0:
+        print(
+            "    WARNING: TensorFlow does not see the GPU even with pip's CUDA libraries on LD_LIBRARY_PATH.\n"
+            "    Check that `nvidia-smi` works, then reinstall TensorFlow with its CUDA libraries:\n"
+            f"        pip install --force-reinstall --no-deps \"tensorflow[and-cuda]=={tf_version}\"\n"
+            "    (the operator check below is skipped until TensorFlow sees the GPU)."
+        )
+        return
+
+    # --- 3. PointNet++ operators ------------------------------------------------------------------------------------
+    if skip_tf_ops:
+        log("Skipping the Contact-GraspNet operator check/build (--skip-tf-ops)")
+        return
+    log("Checking the Contact-GraspNet operators (tf_*_so_x86_64.so) on the GPU")
+    if subprocess.run([PY, "-c", TF_OPS_CHECK, str(TF_OPS_ROOT)], env=tf_gpu_env()).returncode == 0:
+        print("    The operators load and run: nothing to build.")
+        return
+
+    # The shipped builds do not work here (other TensorFlow version, very different GPU, or files missing): rebuild.
+    wanted = pip_cuda_release()
+    cuda_home, release = find_cuda_toolkit(wanted)
+    if cuda_home is None:
+        print("    The operators need rebuilding for this PC, but no CUDA "
+              f"{wanted.split('.')[0] if wanted else '12'}.x toolkit (nvcc) was found.")
+        print_cuda_toolkit_help(wanted)
+        return
+    if wanted and release != wanted:
+        print(f"    NOTE: building with CUDA {release}; TensorFlow's CUDA runtime is {wanted}. This usually works;\n"
+              f"    if the operators fail, install cuda-toolkit-{wanted.replace('.', '-')} and run setup.py again.")
+    log(f"Building the Contact-GraspNet operators with CUDA {release} ({cuda_home})")
+    try:
+        # compile_tf_ops.sh reads the GPU architecture from nvidia-smi, writes tf_*_so_x86_64.so (never the
+        # Jetson's tf_*_so.so files) and tests each operator. "python" must be the venv's, so the venv's bin folder
+        # goes first on PATH.
+        build_env = {**tf_gpu_env(), "CUDA_HOME": str(cuda_home),
+                     "PATH": f"{Path(PY).parent}{os.pathsep}{os.environ.get('PATH', '')}"}
+        run(["bash", COMPILE_TF_OPS], env=build_env, cwd=ROOT)
+    except subprocess.CalledProcessError as exc:
+        print(f"    WARNING: compile_tf_ops.sh failed (exit code {exc.returncode}); see its output above.")
+        return
+    # Final proof, exactly as the server will load them.
+    if subprocess.run([PY, "-c", TF_OPS_CHECK, str(TF_OPS_ROOT)], env=tf_gpu_env()).returncode == 0:
+        log("Contact-GraspNet operators rebuilt and running on the GPU")
+    else:
+        print("    WARNING: the rebuilt operators still do not run; see the errors above.")
+
+
+def prepare_llm_server() -> None:
+    """Build llama-server and download Gemma 4 for LLM cropping on this (client) PC.
+
+    Runs `start_llm_server.py --install-only`: builds llama.cpp once (with CUDA when a toolkit and a GPU exist, so it
+    can use the GPU when there is room) and downloads the model once (about 3 GB). Not fatal: without it the client
+    still works and simply captures the full frame (the crop falls back).
+    """
+    log("Preparing the Gemma 4 llama-server for LLM cropping (start_llm_server.py --install-only)")
+    try:
+        run([PY, START_LLM_SERVER, "--install-only"], cwd=ROOT)
+    except subprocess.CalledProcessError as exc:
+        print(f"    WARNING: the LLM server setup failed (exit code {exc.returncode}); see above. The client still\n"
+              "    works; captures just use the full frame. Fix the problem, then run:  python start_llm_server.py")
+
+
 def check(label: str, code: str, env: dict | None = None) -> bool:
     log(f"Checking {label}")
     ok = subprocess.run([PY, "-c", code], env=env).returncode == 0
@@ -965,7 +1273,8 @@ def check(label: str, code: str, env: dict | None = None) -> bool:
     return ok
 
 
-def verify() -> int:
+def verify(skip_tf_ops: bool = False) -> int:
+    """Final smoke tests. skip_tf_ops: do not run the Contact-GraspNet operator check (x86-64 GPU PC)."""
     if AARCH64_LINUX:
         tf_ok = check("TensorFlow on GPU", TF_CHECK)
         torch_ok = check("PyTorch on GPU", TORCH_CHECK)
@@ -1003,6 +1312,30 @@ if torch.cuda.is_available():
 """
     tf_ok = check("TensorFlow import/CPU operation", tf_cpu_check)
     torch_ok = check("PyTorch import/CPU operation (GPU tested if available)", torch_cpu_check)
+
+    # x86-64 Linux / WSL2 PC with an NVIDIA GPU: also check everything ContactGraspnet_Server.py needs, with the
+    # same environment the server sets up for itself (tf_gpu_env()).
+    if X86_64_LINUX and has_nvidia_gpu():
+        server_ok = (check("TensorFlow on GPU (grasp server)", TF_CHECK, env=tf_gpu_env())
+                     and check("tf.compat.v1.layers (needs TF_USE_LEGACY_KERAS=1)", TF_LEGACY_LAYERS_CHECK,
+                               env=tf_gpu_env()))
+        # The operator check is skipped with --skip-tf-ops (it is the slowest one and needs the built files).
+        if server_ok and not skip_tf_ops:
+            log("Checking Contact-GraspNet operators on GPU")
+            server_ok = subprocess.run([PY, "-c", TF_OPS_CHECK, str(TF_OPS_ROOT)], env=tf_gpu_env()).returncode == 0
+            print(f"    Contact-GraspNet operators on GPU: {'OK' if server_ok else 'FAILED'}")
+        if server_ok:
+            log("Grasp-server checks passed: this PC can run  python ContactGraspnet_Server.py")
+        else:
+            # Not fatal for the client, so it does not change the exit code; it only explains.
+            print("\nA grasp-server check failed (see above). The client is not affected; this PC just cannot run\n"
+                  "ContactGraspnet_Server.py until it is fixed. Ignore this if the Jetson is your grasp server.")
+
+    # LLM cropping: LLM.py needs the openai package (installed from requirements.txt). Not fatal: without it the
+    # client captures the full frame.
+    if not check("openai package (LLM cropping)", "import openai; print('openai', openai.__version__)"):
+        print("    LLM cropping will fall back to the full frame until `pip install openai` succeeds.")
+
     if tf_ok and torch_ok:
         log("Python framework checks passed")
         if IS_WINDOWS:
@@ -1022,7 +1355,8 @@ def main() -> int:
     parser.add_argument("--skip-realsense", action="store_true", help="Skip the RealSense L515 native-wrapper setup.")
     parser.add_argument("--skip-verify", action="store_true", help="Skip final smoke tests.")
     parser.add_argument("--skip-tf-ops", action="store_true",
-                        help="Skip building Contact-GraspNet TensorFlow custom operators (Jetson only).")
+                        help="Skip building Contact-GraspNet TensorFlow custom operators (Jetson), or checking and "
+                             "rebuilding them (x86-64 PC with an NVIDIA GPU).")
     parser.add_argument("--skip-ros-setup", action="store_true",
                         help="Skip ROS 2 apt installation and ROS Python checks.")
     # --- ROS 2 workspace build options (used by build_ros_workspace) ---
@@ -1032,6 +1366,8 @@ def main() -> int:
                         help="Build the ROS 2 workspace without first installing its dependencies with rosdep.")
     parser.add_argument("--clean-ros-build", action="store_true",
                         help="Delete ws_fanuc/build, install and log before building (a from-scratch build).")
+    parser.add_argument("--skip-llm", action="store_true",
+                        help="Do not build llama-server or download the Gemma 4 model for LLM cropping (x86-64 Linux).")
     parser.add_argument("--force-ros-build", action="store_true",
                         help="Build the ROS 2 workspace even on an ARM64/Jetson computer (skipped there by default).")
     args, realsense_args = parser.parse_known_args()
@@ -1079,6 +1415,10 @@ def main() -> int:
         pip("install", "--no-deps", "tf-keras>=2.21,<2.22")
         if not args.skip_tf_ops:
             build_contact_graspnet_tfops()
+    elif X86_64_LINUX:
+        # An x86-64 Linux / WSL2 PC: with an NVIDIA GPU it can also be the grasp server (tf-keras, GPU check and the
+        # PointNet++ operators). Without a GPU this only prints a note; the client setup below is unaffected.
+        prepare_x86_gpu_server(args.skip_tf_ops)
     elif IS_WINDOWS:
         log("Skipping Jetson-only TensorFlow CUDA-op compilation on Windows")
         print(
@@ -1099,7 +1439,14 @@ def main() -> int:
         else:
             build_ros_workspace(clean=args.clean_ros_build, use_rosdep=not args.skip_rosdep)
 
-    return 0 if args.skip_verify else verify()
+    # LLM cropping runs next to the client, so it is prepared on x86-64 Linux / WSL2 PCs (not on the Jetson).
+    if X86_64_LINUX:
+        if args.skip_llm:
+            log("Skipping the LLM server setup (--skip-llm)")
+        else:
+            prepare_llm_server()
+
+    return 0 if args.skip_verify else verify(args.skip_tf_ops)
 
 
 if __name__ == "__main__":

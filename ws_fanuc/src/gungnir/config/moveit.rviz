@@ -1,3 +1,7 @@
+# AI use statement: Claude (Anthropic; Claude Opus 5.5 via claude.ai), December 2026, changed only the two
+# MotionPlanning > Planned Path settings "Loop Animation" and "Show Robot Visual" from true to false, so RViz no
+# longer draws or loops a ghost arm for the plan-only preview the Gungnir client runs before a move is approved.
+# The rest of this file was not modified by AI. (RViz drops these comment lines if you save the config from RViz.)
 Panels:
   - Class: rviz_common/Displays
     Help Height: 0
@@ -144,11 +148,11 @@ Visualization Manager:
             Alpha: 1
             Show Axes: false
             Show Trail: false
-        Loop Animation: true
+        Loop Animation: false
         Robot Alpha: 0.5
         Robot Color: 150; 50; 150
         Show Robot Collision: false
-        Show Robot Visual: true
+        Show Robot Visual: false
         Show Trail: false
         State Display Time: 0.05 s
         Trail Step Size: 1

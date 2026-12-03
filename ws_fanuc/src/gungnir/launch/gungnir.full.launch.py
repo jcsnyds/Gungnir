@@ -6,6 +6,7 @@
     ros2 launch gungnir gungnir.full.launch.py mode:=sim launch_client:=false     # same as gungnir.launch.py
     ros2 launch gungnir gungnir.full.launch.py mode:=sim robot_model:=crx5ia      # CRX-5iA instead of CRX-30iA
     ros2 launch gungnir gungnir.full.launch.py mode:=sim gripper:=false           # move only, no gripper
+    ros2 launch gungnir gungnir.full.launch.py mode:=sim launch_llm:=false        # no LLM cropping server
 
 What this file does:
   1. Includes gungnir.launch.py unchanged (arm backend, MoveIt, RViz, camera, Gazebo, ...). Every argument of
@@ -13,6 +14,8 @@ What this file does:
      command line are visible to included launch files, so nothing has to be forwarded here.
   2. Starts Gungnir_Client.py (browser UI: live camera, Capture & run, best grasp, approve-and-move) as a
      separate operating-system process, then prints the web address. Open http://localhost:8000.
+  3. Starts start_llm_server.py (the Gemma 4 llama-server for prompt-box cropping) on this computer, unless the
+     client uses a server elsewhere ($LLM_URL), client_args has --no-llm, or launch_llm:=false.
 
 Why the client is an ExecuteProcess and not a launch_ros Node: the client needs the project's Python virtual
 environment (torch, ultralytics, flask, plotly ...), which the system python3 that a Node would use does not
@@ -64,11 +67,17 @@ Claude (Anthropic; Claude Opus 5.5 via claude.ai), December 2026, at the author'
 unless client_args already contains it or the client is an older one without that option. Added the
 gripper:=false usage example above. Claude checked this with py_compile and against stand-in launch modules; it
 has NOT been run with ROS 2.
+Claude (Anthropic; Claude Opus 5.5 via claude.ai), December 2026, at the author's request to start the LLM server with
+the client: added the launch_llm argument, LLM_SERVER_SCRIPT, LOCAL_HOSTS, _find_upward() and llm_server_actions(),
+and starts start_llm_server.py --no-install as the llm_server process before the client. Claude checked this with
+py_compile and ran llm_server_actions() against stand-in launch modules and a temporary folder tree (auto/true/false,
+--no-llm, local and remote $LLM_URL, --llm-url in client_args, missing script); not yet run with ROS 2.
 """
 
 import os
 import shlex  # splits the client_args string into separate command-line arguments (respects quotes)
 import sys
+from urllib.parse import urlparse  # reads host and port out of $LLM_URL (LLM cropping server)
 
 from ament_index_python.packages import get_package_prefix, get_package_share_directory
 from launch import LaunchDescription
@@ -90,6 +99,11 @@ DEFAULT_CLIENT_SCRIPT = "~/Gungnir/ws_fanuc/src/gungnir/scripts/Gungnir_Client_R
 # may be saved. The client's own default is the first name next to itself; in the author's workspace the planner is
 # the second name, one folder above scripts/ (ws_fanuc/src/gungnir/send_test_cmd.py).
 PLANNER_FILE_NAMES = ("Cartesian_Path_Planner.py", "send_test_cmd.py")
+# The script that starts the Gemma 4 llama-server used for LLM cropping. It lives in the repository root (~/Gungnir),
+# several folders above the client script, so it is found by walking upward (_find_upward).
+LLM_SERVER_SCRIPT = "start_llm_server.py"
+# Host names that mean "this computer": only then is it sensible to start the LLM server here automatically.
+LOCAL_HOSTS = ("localhost", "127.0.0.1", "0.0.0.0", "::1")
 
 
 def _first_existing_file(paths):
@@ -177,6 +191,88 @@ def _find_venv_python(start_dir):
             break
         folder = parent
     return None
+
+
+def _find_upward(start_dir, filename):
+    """Find `filename` in `start_dir` or one of its parent folders, up to the repository root (the folder with .git).
+
+    Same walk as _find_venv_python: start_llm_server.py is in the repository root (~/Gungnir), while the client
+    script is four folders deeper. Returns the path as a string, or None.
+    """
+    folder = os.path.abspath(start_dir)
+    for _ in range(7):  # the starting folder plus up to six parents
+        candidate = os.path.join(folder, filename)
+        if os.path.isfile(candidate):
+            return candidate
+        if os.path.exists(os.path.join(folder, ".git")):  # repository root reached: stop here
+            break
+        parent = os.path.dirname(folder)
+        if parent == folder:  # top of the file system
+            break
+        folder = parent
+    return None
+
+
+def llm_server_actions(arg, python, project_dir, client_cmd, messages):
+    """Launch actions that start the Gemma 4 llama-server for LLM cropping (an empty list when it should not start).
+
+    arg:         function returning a launch argument's value (as in client_setup)
+    python:      the venv interpreter chosen for the client (start_llm_server.py needs the same packages)
+    project_dir: the client script's folder (the search for start_llm_server.py starts here)
+    client_cmd:  the client's command line (to see whether --no-llm or --llm-url was given)
+    messages:    list of LogInfo actions to append explanations to
+
+    launch_llm:=auto (default) starts the server when the client will actually use one ON THIS COMPUTER: the client
+    was not given --no-llm, and its server address (--llm-url in client_args, else $LLM_URL, else the default
+    http://localhost:8080) is local. launch_llm:=true starts it regardless of the address check; false never does.
+    start_llm_server.py itself chooses GPU or CPU, reuses an already running server, and with --no-install never
+    starts the long build/download (it prints how to install instead).
+    """
+    mode = arg("launch_llm")
+    if mode == "false":
+        return []
+    # --no-llm in client_args: the client will not crop, so there is nothing to serve.
+    if "--no-llm" in client_cmd:
+        if mode == "true":
+            messages.append(LogInfo(msg="[gungnir] launch_llm:=true ignored: client_args contains --no-llm."))
+        return []
+    # The address the client will use: --llm-url from client_args wins, then $LLM_URL, then the client default.
+    url = os.environ.get("LLM_URL", "http://localhost:8080")
+    if "--llm-url" in client_cmd:
+        index = client_cmd.index("--llm-url")
+        if index + 1 < len(client_cmd):
+            url = client_cmd[index + 1]
+    parsed = urlparse(url if "://" in url else "http://" + url)
+    host, port = parsed.hostname or "localhost", parsed.port or 8080
+    if mode == "auto" and host not in LOCAL_HOSTS:
+        # The client talks to a server on another computer: do not start one here.
+        messages.append(LogInfo(msg=f"[gungnir] LLM cropping uses {url} (not this computer); no local LLM server started."))
+        return []
+    script = _find_upward(project_dir, LLM_SERVER_SCRIPT)
+    if script is None:
+        messages.append(LogInfo(msg=f"[gungnir] WARNING: {LLM_SERVER_SCRIPT} not found above {project_dir}; no LLM "
+                                    "server started, so captures use the full frame."))
+        return []
+    messages.append(LogInfo(msg=f"[gungnir] Starting the LLM cropping server ({script}) on port {port}. The first "
+                                "captures may use the full frame while the model loads (about 10-60 s)."))
+    llm = ExecuteProcess(
+        # --no-install: never start a long build or download from a launch. The host stays 127.0.0.1 (only this
+        # computer can reach it), which is all the client on this computer needs.
+        cmd=[python, script, "--no-install", "--port", str(port)],
+        name="llm_server",
+        cwd=os.path.dirname(script),  # the repository root
+        output="screen",
+        emulate_tty=True,
+        additional_env={"PYTHONUNBUFFERED": "1"},
+        sigterm_timeout="10",
+        sigkill_timeout="10",
+    )
+    # Like the client: report when it stops, but keep the rest of the launch running (cropping is optional).
+    on_exit = RegisterEventHandler(OnProcessExit(
+        target_action=llm,
+        on_exit=[LogInfo(msg="[gungnir] The LLM server process ended (see [llm_server] above). If it was not "
+                             "already running elsewhere, captures now use the full frame.")]))
+    return [llm, on_exit]
 
 
 def _base_launch_file():
@@ -326,6 +422,9 @@ def client_setup(context, *args, **kwargs):
                                         "(approved moves only move the arm)."))
         # An older client without the gripper feature never touches the gripper, so it needs nothing extra.
 
+    # ---- 3b. The LLM cropping server (Gemma 4 llama-server), started next to the client ---------------------
+    llm_actions = llm_server_actions(arg, python, project_dir, cmd, messages)
+
     # ---- 4. The process ----------------------------------------------------------------------------------
     client = ExecuteProcess(
         cmd=cmd,
@@ -372,7 +471,8 @@ def client_setup(context, *args, **kwargs):
         on_exit=[LogInfo(msg="[gungnir] The Gungnir client exited (see its output above). "
                              "The rest of the launch is still running.")]))
 
-    return [*messages, start_client, on_client_exit]
+    # The LLM server is listed (and so started) before the client: loading the model takes the longest.
+    return [*messages, *llm_actions, start_client, on_client_exit]
 
 
 def generate_launch_description():
@@ -401,6 +501,10 @@ def generate_launch_description():
                                           "(Cartesian_Path_Planner.py next to the client)."),
         DeclareLaunchArgument("client_args", default_value="",
                               description='Extra client options as one string, e.g. "--min-score 0.3 --move-speed 0.1".'),
+        DeclareLaunchArgument("launch_llm", default_value="auto", choices=["auto", "true", "false"],
+                              description="Start the Gemma 4 LLM server for prompt-box cropping (start_llm_server.py). "
+                                          "auto: when the client uses a server on this computer ($LLM_URL unset or "
+                                          "local) and client_args has no --no-llm."),
         DeclareLaunchArgument("client_delay", default_value="0.0",
                               description="Seconds to wait before starting the client (e.g. 20 while Gazebo starts)."),
     ]

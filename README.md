@@ -7,7 +7,7 @@ hand-taught positions.
 
 1. **See.** An Intel RealSense L515 depth camera on the robot's wrist takes a colour image and a depth image.
 2. **Find objects.** The client computer splits the image into separate objects with FastSAM.
-3. **Predict grasps.** A GPU computer (Jetson Orin Nano) runs [Contact-GraspNet](https://github.com/NVlabs/contact_graspnet),
+3. **Predict grasps.** A GPU computer (a Jetson Orin Nano, or a Linux / WSL2 PC with an NVIDIA GPU) runs [Contact-GraspNet](https://github.com/NVlabs/contact_graspnet),
    a neural network that turns the depth data into hundreds of possible grasps, each with a quality score.
 4. **Approve.** A web page shows every grasp and highlights the best one, with the tool's position and the joint
    angles the robot would use. Nothing moves until a person clicks **Approve & move robot**.
@@ -78,18 +78,19 @@ page the best grasp (the one offered to the robot) is magenta.*
 # Getting Started
 
 ### Important Notes
-- **This code is designed to run on two computers. Both must run Linux**
-  - One computer with a GPU runs the Contact-Graspnet Server
-  - The other computer (with or without a GPU) runs the Gungnir Client
-- **Follow the setup instructions below on** ***Both*** **computers**.
+- **Gungnir has two parts, the Contact-Graspnet Server and the Gungnir Client. Both run on Linux.**
+  - A computer with an NVIDIA GPU runs the Contact-Graspnet Server: the Jetson Orin Nano, or a Linux / WSL2 PC.
+  - A computer (with or without a GPU) runs the Gungnir Client.
+  - **One PC can run both** if it has an NVIDIA GPU, see [Server on a PC](#server-on-a-pc-wsl2-or-linux).
+- **Follow the setup instructions below on every computer you use.**
 
 ## Requirements
 
 | | Server (GPU computer) | Client computer |
 |---|---|---|
-| Hardware | NVIDIA Jetson Orin Nano | x86-64 PC |
-| Operating system | JetPack 7.2 | Ubuntu 22.04 (ROS 2 Humble). Windows works through WSL2, see [below](#client-on-windows-wsl2) |
-| Connected to | the client | the server, the L515 (USB 3) and the robot controller (Ethernet) |
+| Hardware | NVIDIA Jetson Orin Nano, **or** an x86-64 PC with an NVIDIA GPU (it can be the client PC itself) | x86-64 PC |
+| Operating system | JetPack 7.2 on the Jetson; Ubuntu 22.04 or WSL2 on a PC | Ubuntu 22.04 (ROS 2 Humble). Windows works through WSL2, see [below](#client-on-windows-wsl2) |
+| Connected to | the client (nothing extra when it is the client PC) | the server, the L515 (USB 3) and the robot controller (Ethernet) |
 
 The Contact-GraspNet checkpoint and the FastSAM weights are already in the repository. Nothing else to download.
 
@@ -112,6 +113,9 @@ Follow any prompts given to install the necessary packages and software. **This 
 
 - Use `python3` if `python` is not found. You will be asked for your `sudo` password.
 - On the Jetson, which has no camera, run `python3 setup.py --skip-realsense`.
+- On a PC with an NVIDIA GPU, `setup.py` also prepares the PC to run the server: it installs `tf-keras`, checks
+  that TensorFlow sees the GPU, and checks the Contact-GraspNet operators (rebuilding them if needed). A PC without
+  an NVIDIA GPU skips this step and is set up as a client only.
 - The script installs ROS 2, creates a Python environment in `.venv/`, installs the L515 driver and Python
   packages, and builds the ROS 2 workspace `ws_fanuc/`. It detects which computer it is on and skips what is not
   needed there. All options: [setup.py options](#setuppy-options).
@@ -157,6 +161,41 @@ Wait for this line (loading the model takes a while):
 
 Leave this terminal open.
 
+### Server on a PC (WSL2 or Linux)
+
+A Linux or WSL2 PC with an NVIDIA GPU can run the server instead of the Jetson, including the same PC that runs the
+client. This was tested on a laptop with an NVIDIA RTX A2000 (4 GB) under WSL2, in simulation.
+
+1. **Driver.** On WSL2, install the NVIDIA driver in **Windows** only; never install a Linux GPU driver inside WSL.
+   `nvidia-smi` in a WSL terminal must list the GPU.
+2. **Setup.** Run `python setup.py` as in [Install](#install). On a PC with an NVIDIA GPU it ends with
+   `Grasp-server checks passed`.
+3. **Start the server** in its own terminal and wait for `[server] model ready`:
+
+   ```bash
+   cd ~/Gungnir
+   source .venv/bin/activate
+   python ContactGraspnet_Server.py --forward-passes 2    # 2 passes fit a 4 GB GPU; use the default 5 on 8 GB or more
+   ```
+
+4. **Start the client** as in [Start the client](#start-the-client-client-computer). When the server runs on the
+   same PC, leave out `grasp_server:=`: the client then uses `127.0.0.1`. (The server prints WSL's internal
+   `172.x.x.x` address; that works too, but `127.0.0.1` is simpler.)
+
+How it works on a PC:
+
+- **CUDA libraries.** `tensorflow[and-cuda]` installs CUDA 12 from pip. TensorFlow 2.21 cannot find one of them
+  (`libcusolver`) by itself and then reports `Cannot dlopen some GPU libraries`. The server fixes this at start-up
+  by adding pip's CUDA folders to `LD_LIBRARY_PATH`, so no `export` is needed.
+- **Contact-GraspNet operators.** The three PointNet++ operators are compiled code. The repository has a Jetson build
+  (`tf_*_so.so`) and an x86-64 build (`tf_*_so_x86_64.so`, TensorFlow 2.21, CUDA 12.9, for compute capability 8.6
+  and newer), and each loader picks the one for its machine. If the x86-64 build does not work on your PC (an older
+  GPU or a different TensorFlow version), `setup.py` rebuilds it with `compile_tf_ops.sh`. That needs the CUDA
+  toolkit with the same CUDA version as TensorFlow (for example `cuda-toolkit-12-9`); `setup.py` prints the install
+  commands if it is missing. On WSL install **only** the `cuda-toolkit-*` package.
+- **GPU memory.** The server shares the GPU with the display, FastSAM and Gazebo. If it runs out of memory
+  (`ResourceExhausted` or `OOM when allocating` in its log), lower `--forward-passes`.
+
 ## Start the client (client computer)
 
 ### **On the Client computer**
@@ -174,10 +213,40 @@ camera or real robot, change `mode:=` and `camera:=` as shown in [Run modes](#ru
 
 > **Tip:** add the two `source` lines to the end of `~/.bashrc` so every new terminal is ready.
 
+### Optional: pick an object by name (LLM cropping)
+
+Type the object into the web page's prompt box (for example "the red can"). At capture, Gemma 4 draws a box
+around it and only that part of the image goes on to FastSAM and the grasp model. This uses a Gemma 4
+`llama-server` on the client PC, which **`gungnir.full.launch.py` starts automatically** next to the client (its
+log lines are marked `[llm_server]`). Loading the model takes 10–60 s; captures before that use the full frame.
+
+- **Install once:** `setup.py` builds llama.cpp (10–30 minutes) and downloads Gemma 4 E2B (about 3 GB), unless it
+  was run with `--skip-llm`. To do it by hand: `cd ~/Gungnir && source .venv/bin/activate && python
+  start_llm_server.py --install-only`. The launch never builds or downloads; if something is missing it prints
+  this command and the client captures the full frame.
+- **Turn it off** with `launch_llm:=false`. It is also not started when `client_args` contains `--no-llm`, or when
+  `$LLM_URL` points to another computer. A server that is already running on the port (for example one started by
+  hand with `python start_llm_server.py`) is reused.
+- **GPU or CPU is chosen automatically:** the model goes on the GPU only if enough memory is left after keeping
+  2.5 GB free for the grasp server, FastSAM and Gazebo; otherwise it runs on the CPU (slower: expect tens of
+  seconds per capture). Force one with `--device gpu` or `--device cpu`. A 4 GB GPU like the RTX A2000 ends up on
+  the CPU.
+- It listens on `http://localhost:8080` as model `gemma-4`, which are the client's defaults, so nothing else needs
+  setting. For another address, `export LLM_URL=http://<host>:<port>` (and `LLM_MODEL=<name>`) before launching.
+- Without the server, or with an empty prompt, captures simply use the full frame. The reason is saved in the
+  run's `meta.json` (`crop.reason`).
+- **Model and device** are chosen with environment variables before launching, for example
+  `export GUNGNIR_LLM_MODEL=e4b` (the larger Gemma 4 E4B, about 5 GB; better boxes, slower) or
+  `export GUNGNIR_LLM_DEVICE=cpu` (`auto`, `gpu` or `cpu`). Install E4B first with
+  `python start_llm_server.py --install-only --model e4b`.
+
 ## Pick something up
 
 1. Open **<http://localhost:8000>** in a browser on the client computer.
-2. Wait until the server status at the top turns green (**ready**).
+2. Wait until the server status at the top turns green (**ready**). The **step** pill next to it always says what
+   the client is doing: LLM cropping, segmenting, grasp inference, drawing the results, waiting for your approval,
+   each planning and robot-motion phase of a pick, gripper commands, or ready. A busy step blinks amber and counts
+   its seconds; blue means it is waiting for you.
 3. Click **Capture & Run**. After a few seconds the grasps appear on the image and in a 3D view. The best one is
    magenta, with a **Proposed robot move** panel below.
 4. Check that the magenta grasp is on the object and that the gripper's path in is clear. About a second later the
@@ -386,6 +455,12 @@ ros2 topic echo /gungnir_gripper/state    # unknown, opening, open, closing, clo
 | Problem | Fix |
 |---|---|
 | Server status never turns **ready** | Run `curl http://<server ip>:8765/health` on the client. If it fails, check the IP address, that both computers are on one subnet, and that no firewall blocks port 8765. |
+| Server on a PC runs out of GPU memory (`ResourceExhausted`, `OOM when allocating`) | Restart it with `--forward-passes 2` (or 1). Closing other programs that use the GPU also helps. |
+| Server on a PC: `tf_sampling_so_x86_64.so not found` (or grouping / interpolate) | The x86-64 operators are missing. Run `python setup.py` again, or `bash compile_tf_ops.sh` with the CUDA toolkit installed. See [Server on a PC](#server-on-a-pc-wsl2-or-linux). |
+| Server on a PC: `TensorFlow sees no GPU` | Check that `nvidia-smi` works (on WSL2: update the Windows NVIDIA driver), then run `python setup.py` again and read its grasp-server checks. |
+| Client log: `[crop] LLM.py could not be imported: No module named 'openai'` | Run `pip install openai` in the venv (or `python setup.py` again), then relaunch. |
+| Captures are never cropped; `meta.json` says `llm error: APIConnectionError` | The Gemma 4 server is not running. Check the `[llm_server]` lines in the launch log: it may still be loading, or not be installed (`python start_llm_server.py --install-only`). |
+| LLM crop takes very long or times out | It is running on the CPU. Use the smaller `--model e2b` (default), or raise `client_args:="--llm-timeout 240"`. |
 | `setup.py` stops at `rosdep install` (e.g. `ros-humble-warehouse-ros-mongo`) | Known issue. Run `python3 setup.py --skip-rosdep`. |
 | `package 'gungnir' not found` | Run `source ~/Gungnir/ws_fanuc/install/setup.bash` in this terminal. |
 | Simulation: controller spawner failed, or every move fails with error `-4` | An old Gazebo is still running. Run `pkill -9 -f gazebo; ros2 daemon stop`, then launch again. |
@@ -446,7 +521,7 @@ ros2 topic echo /gungnir_gripper/state    # unknown, opening, open, closing, clo
 flowchart TB
     BROWSER(["👤 <b>Your browser</b><br/>http://localhost:8000"])
 
-    subgraph GPU ["🧠 GPU computer: Jetson Orin Nano"]
+    subgraph GPU ["🧠 GPU computer: Jetson Orin Nano or a PC with an NVIDIA GPU"]
         SERVER["<b>ContactGraspnet_Server.py</b><br/>Contact-GraspNet model, port 8765"]
     end
 
@@ -676,17 +751,19 @@ The planner reports these values in two machine-readable output lines (see [Plan
 |---|---|
 | `--skip-realsense` | the computer has no L515 (e.g. the Jetson) |
 | `--skip-verify` | you want to skip the final checks |
-| `--skip-tf-ops` | re-running on the Jetson after the CUDA operators are already built |
+| `--skip-tf-ops` | re-running on the Jetson after the CUDA operators are already built, or skipping the operator check and rebuild on a PC with an NVIDIA GPU |
 | `--skip-ros-setup` | you install ROS 2 yourself |
 | `--skip-ros-build` | you do not want to build `ws_fanuc` |
 | `--skip-rosdep` | `rosdep install` fails on a package you do not need |
 | `--clean-ros-build` | you want to rebuild `ws_fanuc` from scratch |
 | `--force-ros-build` | you want to build `ws_fanuc` on an ARM64 computer anyway |
+| `--skip-llm` | you do not want llama-server built and Gemma 4 downloaded for LLM cropping (x86-64 PCs) |
 
 `setup.py` reuses an active environment, an existing `.venv/` or `venv/`, or creates `.venv/`. On Ubuntu 22.04 it
 installs ROS 2 Humble (Jazzy on 24.04). On the Jetson it installs GPU builds of TensorFlow and PyTorch and compiles
-Contact-GraspNet's CUDA operators, and skips the ROS 2 workspace. On the client it runs `rosdep install` and
-`colcon build --symlink-install` in `ws_fanuc/`.
+Contact-GraspNet's CUDA operators, and skips the ROS 2 workspace. On an x86-64 PC with an NVIDIA GPU it installs
+`tf-keras`, checks TensorFlow on the GPU and checks (and if needed rebuilds) the x86-64 operators, so the PC can also
+run the server. On the client it runs `rosdep install` and `colcon build --symlink-install` in `ws_fanuc/`.
 
 ### Server options
 
@@ -695,7 +772,7 @@ Contact-GraspNet's CUDA operators, and skips the ROS 2 workspace. On the client 
 | `--port` | `8765` | TCP port. For another port, use `grasp_server:=<ip>:<port>` on the client |
 | `--host` | `0.0.0.0` | address to listen on |
 | `--token` | `$GUNGNIR_TOKEN` | password shared with the client. On the client run `export GUNGNIR_TOKEN=<token>` before launching |
-| `--forward-passes` | `5` | more passes give more grasps but are slower |
+| `--forward-passes` | `5` | more passes give more grasps but are slower and use more GPU memory; use `2` on a 4 GB GPU |
 | `--ckpt-dir` | `contact_graspnet/checkpoints/scene_test_2048_bs3_hor_sigma_0025` | model checkpoint |
 | `--no-launch-blocking` | off | do not set `CUDA_LAUNCH_BLOCKING=1` |
 
@@ -726,17 +803,21 @@ Pass these through the launch file, e.g. `client_args:="--min-score 0.3 --move-s
 | `--llm-url` | `$LLM_URL` or `http://localhost:8080` | OpenAI-compatible `llama-server` base URL for object detection |
 | `--llm-model` | `$LLM_MODEL` or `gemma-4` | model name sent to the server |
 | `--llm-timeout` | `120.0` | seconds to wait for one LLM call |
-| `--llm-min-size` | `64` | minimum crop box side in pixels; a smaller box falls back to the full frame |
+| `--llm-pad` | `0.5` | grow the LLM's box by this fraction of its width/height on every side before cropping, so the model also sees the surroundings |
+| `--llm-min-size` | `128` | minimum side of the crop region in pixels; smaller regions are enlarged around the object's centre |
 | `--no-llm` | off | disable LLM-based cropping (capture the full frame; the prompt is still saved) |
 
 A second results window is at `http://localhost:8000/?view=results`.
 
 The prompt box names the object to pick (e.g. "the blue mug"). Before a capture, the client asks Gemma 4 (via `LLM.py`
-and your `llama-server`) to draw a bounding box on the current frame, then crops the RGB/depth image to that box,
+and the `llama-server` started by `start_llm_server.py`) to draw a bounding box on the current frame, grows that box
+(by `--llm-pad` on every side and to at least `--llm-min-size` pixels, kept inside the image), then crops the RGB/depth image to it,
 shifts the camera matrix accordingly and sends only the cropped image to the segmentation stage. If the prompt is
 empty, the server is unreachable, or no usable box comes back, the full frame is captured and the reason is recorded
 in `meta.json` (`crop.applied`, `crop.reason`). Cropping is an optimization only — it never fails a capture. The
-live stream is never cropped (per-frame LLM calls are too slow). Only the capture path is cropped, and grasp poses
+live stream is never cropped (per-frame LLM calls are too slow). The result views also show the original frame: after
+a crop the overlay is drawn on the full image with the region sent to the model outlined in cyan, and the 3D view shows
+the full depth map (the capture saves the original as `full.npz` next to `input.npz`). Only the capture path is cropped, and grasp poses
 are always worked with the cropped camera frame.
 
 ### Launch arguments
@@ -750,6 +831,7 @@ are always worked with the cropped camera frame.
 | `robot_model` | `crx30ia` | FANUC CRX arm: `crx30ia` (CRX-30iA) or `crx5ia` (CRX-5iA); only installed arms are accepted, add others with `scripts/adopt_robot.py` (see [Choosing the arm](#choosing-the-arm)) |
 | `launch_rviz` | `true` | start RViz |
 | `launch_client` | `true` | start the web page |
+| `launch_llm` | `auto` | start the Gemma 4 LLM server for prompt-box cropping (`auto`: when it is used on this PC; `true`, `false`) |
 | `client_args` | – | extra client options, see above |
 | `client_port` | `8000` | web page port |
 | `client_delay` | `0.0` | seconds to wait before starting the web page |
@@ -857,9 +939,11 @@ Gungnir/
 ├── setup.py                     # installer for both computers
 ├── requirements.txt, constraints.txt
 ├── ContactGraspnet_Server.py    # GPU computer: grasp server
-├── contact_graspnet/            # NVIDIA Contact-GraspNet (code + checkpoint)
+├── compile_tf_ops.sh            # builds the PointNet++ operators (tf_*_so_x86_64.so on a PC)
+├── contact_graspnet/            # NVIDIA Contact-GraspNet (code + checkpoint + Jetson and x86-64 operator builds)
 ├── IntelRealsense_Driver/       # L515 driver (python/l515.py) and its installer
 ├── LLM.py                       # find objects by name with Gemma 4 (drives capture-time cropping)
+├── start_llm_server.py          # builds and starts the Gemma 4 llama-server on the client PC
 ├── CAD/                         # gripper CAD files
 ├── Sample Images/, output/, results/   # example captures and results
 ├── Archive/                     # older versions from before ROS 2
@@ -891,12 +975,14 @@ Gungnir/
 | Live camera (real and simulated) in the browser | ✅ working |
 | Finding objects (FastSAM) | ✅ working |
 | Grasp prediction on the Jetson | ✅ working |
+| Grasp prediction on a WSL2 PC (RTX A2000, `--forward-passes 2`) | ✅ working in simulation (set up by hand, Dec 2026) |
+| `setup.py` preparing a PC with an NVIDIA GPU as the server | 🚧 implemented; tested with stand-ins only |
 | Best grasp, approval, two-step approach move | ✅ working in simulation |
 | TCP poses (`world`) and joint angles in the approval panel (dry run before approval) | 🚧 implemented; tested with stand-ins only, not yet in ROS 2 |
 | Moving the real robot | 🚧 not yet verified |
 | Choosing the arm: CRX-30iA (default) or CRX-5iA (`robot_model:=crx5ia`) | 🚧 implemented; not yet run in ROS 2 |
 | Gripper: open → grasp → close → back out, plus Open/Close buttons | 🚧 implemented; tested with stand-ins only, not yet in ROS 2 or on the robot |
-| Picking an object by name (prompt box, `LLM.py`) | 🚧 implemented, not yet verified on hardware |
+| Picking an object by name (prompt box, `LLM.py`, `start_llm_server.py`) | 🚧 Gemma 4 finds the object in simulation (CPU, ~12 s); padded crop and full-frame views not yet run |
 
 ## Acknowledgements
 
@@ -916,22 +1002,27 @@ GPT-6), and Gemini (Google).
 
 | Part of the project | How AI was used | Tested by the author? |
 |---|---|---|
-| `ContactGraspnet_Server.py` | Written by Claude (Oct 2026), then converted from a pipe protocol to HTTP so it can run on a separate computer. Claude later updated the start-up message. | Yes, except the latest start-up message |
-| `Gungnir_Client_ROS2.py` | First written by Claude (Oct–Nov 2026). ChatGPT switched the camera input to ROS 2 topics. Claude added the best-grasp selection, the approval panel, the grasp-to-robot conversion, the approach move, the cleanup on exit, the gripper pick sequence with the Open/Close buttons, and (Opus 5.5, Dec 2026) the dry-run preview with the TCP-pose and joint-angle tables. | Yes up to the ROS 2 camera change; approval, motion, gripper and preview features not yet |
+| `ContactGraspnet_Server.py` | Written by Claude (Oct 2026), then converted from a pipe protocol to HTTP so it can run on a separate computer. Claude later updated the start-up message, and (Opus 5.5, Dec 2026) made it add pip's CUDA 12 folders to `LD_LIBRARY_PATH` so it runs on an x86-64 / WSL2 PC. | Yes, except the latest start-up message; the WSL2 change was tested in simulation on a WSL2 PC |
+| `compile_tf_ops.sh` | Written by the author. Claude (Opus 5.5, Dec 2026) made it read the GPU architecture from `nvidia-smi`, name non-Jetson builds `tf_*_so_<machine>.so`, keep its temporary files out of the repository, put pip's CUDA folders on `LD_LIBRARY_PATH` for its test, and skip comment lines in its `Status::OK()` fix. | Yes, on a WSL2 PC (built and tested the x86-64 operators) |
+| `contact_graspnet/pointnet2/tf_ops/*/tf_{sampling,grouping,interpolate}.py` | Third-party loaders. Claude (Opus 5.5, Dec 2026) changed only the line that loads the compiled operator, so each machine picks its own build (`tf_*_so_x86_64.so` on a PC, `tf_*_so.so` on the Jetson). | Yes, on a WSL2 PC; not yet re-tested on the Jetson |
+| `Gungnir_Client_ROS2.py` | First written by Claude (Oct–Nov 2026). ChatGPT switched the camera input to ROS 2 topics. Claude added the best-grasp selection, the approval panel, the grasp-to-robot conversion, the approach move, the cleanup on exit, the gripper pick sequence with the Open/Close buttons, (Opus 5.5, Dec 2026) the dry-run preview with the TCP-pose and joint-angle tables, and (Opus 5.5, Dec 2026) the padded LLM crop region, full-frame result views after a crop, and the "step" pill. | Yes up to the ROS 2 camera change; approval, motion, gripper and preview features not yet |
 | `gripper_node.py` | Written by Claude (Opus 5.5, Nov 2026) from the author's description of the gripper wiring (two outputs, no sensors). Claude tested it with stand-in ROS modules only. | Not yet |
 | `Cartesian_Path_Planner.py` | ChatGPT helped write the MoveIt straight-line planner and the angle conversion. Claude added command-line options, comments, the rename from `send_test_cmd.py`, the two-step approach move, and (Opus 5.5, Dec 2026) the joint-angle and world-frame TCP-pose report with `--plan-only` and `--world-frame`. | Not yet, after the rename |
 | `l515_node.py` | Generated by Claude (Nov 2026) to publish the real L515 on the same ROS 2 topics as the simulated camera, with a replay mode for saved captures. The exact model version was not recorded. | Yes, with the real L515 in mock mode |
 | `gungnir.launch.py` | Written by the author (earlier AI help was not recorded). Claude made start-up safer, finds the L515 driver automatically, stops leftover Gazebo processes, added the CRX-5iA choice (`robot_model:=` limited to installed arms, per-arm joint limits; Opus 5.5, Nov 2026), and (Opus 5.5, Dec 2026) starts the gripper node with its `gripper_*` launch arguments. | Not yet |
-| `gungnir.full.launch.py` | Written by Claude (Nov 2026). ChatGPT added a default client path; Claude then fixed how the client, its Python environment and the planner are found, and passes `--no-gripper` when `gripper:=false`. | Yes, except the gripper change |
-| `setup.py` | Started by Claude as `install.py` (Jetson GPU setup). ChatGPT added the virtual-environment handling and ROS 2 installation. Claude added the ROS 2 workspace build. The TensorFlow operator build was not written by Claude. | Yes, except the workspace build |
+| `gungnir.full.launch.py` | Written by Claude (Nov 2026). ChatGPT added a default client path; Claude then fixed how the client, its Python environment and the planner are found, passes `--no-gripper` when `gripper:=false`, and (Opus 5.5, Dec 2026) starts the LLM cropping server with `launch_llm`. | Yes, except the gripper and LLM-server changes |
+| `setup.py` | Started by Claude as `install.py` (Jetson GPU setup). ChatGPT added the virtual-environment handling and ROS 2 installation. Claude added the ROS 2 workspace build, and (Opus 5.5, Dec 2026) the x86-64 GPU-server setup (`tf-keras`, GPU check, operator check and rebuild) and its checks in `verify()`. The Jetson TensorFlow operator build was not written by Claude. | Yes, except the workspace build and the x86-64 GPU-server setup |
 | `make_joint_limits.py` | Written by the author. Claude (Opus 5.5, Nov 2026) changed only where it writes: `config/joint_limits_<model>.yaml` for any arm other than the default. | Not yet |
-| `requirements.txt`, `constraints.txt` | Written by Claude (version limits and platform choices). | Yes |
+| `requirements.txt`, `constraints.txt` | Written by Claude (version limits and platform choices). Claude (Opus 5.5, Dec 2026) added `openai` and `huggingface_hub` for LLM cropping. | Yes, except the Dec 2026 additions |
+| `start_llm_server.py` | Written by Claude (Opus 5.5, Dec 2026) from the author's requirements (Gemma 4 server on the client PC, GPU when there is room, otherwise CPU). Claude built the pinned llama.cpp release CPU-only in a container and tested the script's helpers there. | Not yet |
 | `gungnir_geometry.urdf.xacro` | The camera mount position was calculated with Claude from the Onshape model, the L515 datasheet and the camera's factory calibration. | Yes, values verified |
 | `gungnir_backends.xacro`, `package.xml`, `CMakeLists.txt` | Generated by the MoveIt Setup Assistant and edited by the author; Claude made small fixes (a missing mock interface, dependencies including `std_srvs`/`std_msgs` for the gripper node, installing the planner and the gripper node). | Not yet |
 | `IntelRealsense_Driver/` | ChatGPT and other assistants investigated the Python compatibility problem, designed the native Windows and Linux backends, and wrote the wrapper, setup scripts and documentation. | Syntax checked by the AI; the camera has since worked on Linux (mock mode) |
 | `Archive/` | `Gungnir_Client.py` was written by Claude; parts of `Odin.py` were suggested by Claude; for `L515.py`, Gemini provided the intrinsics code and Claude helped debug. | `Gungnir_Client.py` yes; others not recorded |
-| `README.md` | Written with Claude (Nov 2026) from the code in this repository, including the diagrams and this summary. Claude (Opus 5.5) later added the gripper sections and the approval-panel / planner-output sections, and (Dec 2026) merged the `main` and `LLM-Box` versions of this file, restoring the markdown formatting and updating the diagrams for the gripper and dry-run steps, then added the CRX-5iA arm choice and the gripper launch checks. Claude checked the diagrams render but did not run the commands. | Not yet |
+| `README.md` | Written with Claude (Nov 2026) from the code in this repository, including the diagrams and this summary. Claude (Opus 5.5) later added the gripper sections and the approval-panel / planner-output sections, and (Dec 2026) merged the `main` and `LLM-Box` versions of this file, restoring the markdown formatting and updating the diagrams for the gripper and dry-run steps, then added the CRX-5iA arm choice and the gripper launch checks. Claude checked the diagrams render but did not run the commands. Claude (Opus 5.5, Dec 2026) also added the server-on-a-PC (WSL2) instructions and the related table rows, from the steps the author completed on a WSL2 PC, and the LLM-cropping instructions (the server starts with the launch). | Not yet |
 
-**All other files** in this repository (for example the simulation helpers in `ws_fanuc/src/gungnir/scripts/`, the tools in `ws_fanuc/src/gungnir/`, `LLM.py`, `Get_Sample_Image.py`, `move_to_pose.py` and `compile_tf_ops.sh`) were written without AI. The files in `legacy/` were generated by the MoveIt Setup Assistant.
+**All other files** in this repository (for example the simulation helpers in `ws_fanuc/src/gungnir/scripts/`, the tools in `ws_fanuc/src/gungnir/`, `LLM.py`, `Get_Sample_Image.py` and `move_to_pose.py`) were written without AI. The files in `legacy/` were generated by the MoveIt Setup Assistant.
 
-Third-party code (`contact_graspnet/`, `ws_fanuc/src/fanuc_driver/`) is not covered by this statement.
+Third-party code (`contact_graspnet/`, `ws_fanuc/src/fanuc_driver/`) is not covered by this statement, except for the
+three edited loaders listed in the table and the AI-noted edits recorded at the top of `tf_sampling.cpp` and
+`tf_grouping.cpp`.

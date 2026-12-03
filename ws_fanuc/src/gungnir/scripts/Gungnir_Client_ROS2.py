@@ -98,6 +98,29 @@ fields of a proposal; the --no-joint-preview option; the two tables (renderJoint
 Claude tested these with stand-in modules and a stand-in planner script (preview, real-move values replacing the
 preview, a late preview line, a failed preview, --no-joint-preview, malformed lines, the page script's syntax and
 the rendered tables); it has NOT run them with ROS 2 or MoveIt.
+Claude (Anthropic; Claude Opus 5.5 via claude.ai), December 2026, at the author's request after the first LLM crop
+test was rejected as "box too small" (a 69x56 px box in simulation): the LLM's box is now grown into the crop region
+by expand_box() (--llm-pad, default 0.5 of the box size on every side, then at least --llm-min-size pixels, default
+now 128, around the centre, kept inside the image) instead of falling back to the full frame; meta.json's crop
+block also records the LLM's own box ("llm_box"). Also at the author's request, the result views show the ORIGINAL
+frame after a crop: the capture saves full.npz (full depth, rgb, K), and build_views() draws the overlay on the
+full image (segmentation pasted back at the crop position, crop region outlined in cyan, CROP_BGR) and builds the 3D
+point cloud from the full depth map (depth_to_points(), DEFAULT_Z_RANGE). Runs without a crop look as before.
+Claude tested expand_box(), depth_to_points() and build_views() on synthetic runs (with and without a crop, checking
+that grasps project onto the same object pixels in the full and cropped images) with stand-in modules for ROS,
+torch and FastSAM; it has NOT run the client with ROS 2, the camera, the LLM server or the model server.
+Claude (Anthropic; Claude Opus 5.5 via claude.ai), December 2026, at the author's request for a display of the step
+the client is in: a third header pill ("step: ...") next to the camera and model pills. New: set_activity() /
+clear_activity() and state["activity"] / state["activity_lock"] (steps the code reports while it works: LLM cropping,
+segmentation, inference, drawing the results, every pick step including each planning and motion phase read from the
+planner's "Computing Cartesian path" / "Executing Cartesian trajectory" lines, manual gripper commands);
+stage_snapshot() in create_app (adds the waiting states: camera, model loading, waiting for the user's approval,
+checking the move plan, pick finished/failed, ready); the "stage" and "now" fields of /api/status; the capture() /
+capture_steps() split so every exit path tidies the pill; the phases argument of run_planner_process(); the pill's
+CSS and JavaScript. /api/status now waits at most 0.1 s for the capture lock instead of blocking for the whole
+segmentation, so the page keeps updating during it. Claude tested this with a Flask test client and stand-ins for
+ROS, the camera, FastSAM, the LLM, the grasp server and the planner (checking the pill text during each step); it
+has NOT been run with ROS 2, the real models or the robot.
 Reviewed and tested by: Ryan Poliquin (revisions up to and including the ROS 2 camera change). The
 grasp-approval / robot-motion revision, the approach-move addition, the gripper/pick revision and the joint-angle
 revision have NOT yet been reviewed or tested by the author.
@@ -150,6 +173,11 @@ RUN_ID_RE = re.compile(r"\d{8}-\d{6}(-\d+)?")
 GOLD_BGR, GREEN_BGR, GREY_BGR = (0, 215, 255), (50, 205, 50), (170, 170, 170)
 # The single best grasp (the one proposed to the robot) is drawn in magenta so it cannot be confused with a tier.
 BEST_BGR = (255, 0, 255)
+# The region sent to the model after an LLM crop is outlined in cyan on the full-frame overlay.
+CROP_BGR = (255, 255, 0)
+# Depth range (metres) for the full-frame 3D view of a cropped capture when its meta.json has no "z_range"
+# (same as the --min-depth / --max-depth defaults).
+DEFAULT_Z_RANGE = (0.1, 9.0)
 # Maximum seconds the planner subprocess may run (the planner has its own internal timeouts that add up to
 # roughly 170 s; this is a safety net that kills a hung process).
 MOVE_TIMEOUT = 300
@@ -332,6 +360,33 @@ def run_planner_lines(cmd, on_line, timeout=MOVE_TIMEOUT):
         # The planner has ended (or this thread is leaving): it no longer needs stopping at shutdown.
         with ACTIVE_PLANNERS_LOCK:
             ACTIVE_PLANNERS.discard(proc)
+
+
+# ======================================================================================
+# "What is the client doing right now?" (the step pill in the page header)
+# ======================================================================================
+# state["activity"] holds the step the client is actively busy with, set by the code that does the work:
+#   {"key": short id, "text": sentence shown in the page, "since": time.time() when the step started}
+# or None when nothing is running. Steps that are just "waiting" (for the camera, the model, the user's approval) are
+# not stored: /api/status works them out from the rest of the state (see stage_snapshot() in create_app).
+# state["activity_lock"] guards it. It is only ever held for a moment and never while taking another lock, so it
+# cannot deadlock with `lock` or `move_lock`.
+def set_activity(state: dict, key, text: str = "") -> None:
+    """Record the step the client is now busy with (key=None: nothing explicit is running)."""
+    with state["activity_lock"]:
+        state["activity"] = None if key is None else {"key": key, "text": text, "since": time.time()}
+
+
+def clear_activity(state: dict, keys=None) -> None:
+    """End the current step, but only if its key is one of `keys` (None = whatever it is).
+
+    The key check stops one part of the program from wiping out a step that another part has started since (for
+    example, the capture route must not clear the "inference" step it handed over to the server link).
+    """
+    with state["activity_lock"]:
+        current = state["activity"]
+        if current is not None and (keys is None or current["key"] in keys):
+            state["activity"] = None
 
 
 def preview_joints(proposal, args, lock):
@@ -900,6 +955,64 @@ def _find_llm_module():
     return None
 
 
+def expand_box(box, width: int, height: int, pad: float, min_size: int):
+    """Grow the LLM's tight box into the crop region that is sent to the model: [x0, y0, x1, y1] in pixels.
+
+    Why: the LLM box hugs the object. Cropping exactly to it would leave FastSAM and Contact-GraspNet almost only
+    the object's own pixels, without the table and surroundings they use (and small objects would give crops too
+    small to be useful). So:
+      1. pad:      add `pad` times the box width on the left AND on the right, and `pad` times its height on the top
+                   AND on the bottom (pad=0.5 doubles each side's length);
+      2. min_size: if a side is still shorter than `min_size` pixels, grow it to `min_size` around the box centre
+                   (never beyond the image size);
+      3. keep it inside the image: a region that sticks out over an edge is SHIFTED back in (keeping its size where
+                   possible) instead of being cut, so objects near the edge still get their full context.
+    box:    [x0, y0, x1, y1] from the LLM, already in pixels of the full frame
+    width, height: size of the full frame in pixels
+    """
+    x0, y0, x1, y1 = (float(v) for v in box)
+    w, h = x1 - x0, y1 - y0
+    # 1. Padding on every side, proportional to the box's own size.
+    x0, x1 = x0 - pad * w, x1 + pad * w
+    y0, y1 = y0 - pad * h, y1 + pad * h
+
+    def fit(lo, hi, limit):
+        """One axis: enforce the minimum length around the centre, then slide the interval inside [0, limit]."""
+        length = max(hi - lo, min(min_size, limit))  # at least min_size, but never longer than the image
+        length = min(length, limit)                  # a padded box can also be longer than the image: cap it
+        centre = (lo + hi) / 2.0
+        lo, hi = centre - length / 2.0, centre + length / 2.0
+        if lo < 0:            # sticks out on the left/top: slide right/down
+            lo, hi = 0.0, length
+        if hi > limit:        # sticks out on the right/bottom: slide left/up
+            lo, hi = limit - length, float(limit)
+        # Whole pixels: round outward so the region never shrinks below the requested size.
+        return max(0, int(math.floor(lo))), min(limit, int(math.ceil(hi)))
+
+    x0, x1 = fit(x0, x1, width)
+    y0, y1 = fit(y0, y1, height)
+    return [x0, y0, x1, y1]
+
+
+def depth_to_points(depth, K, rgb, z_range):
+    """Back-project a depth image into a camera-frame point cloud with colours (for the 3D result view).
+
+    depth:   HxW float32, metres (0 = no return)
+    K:       3x3 camera matrix of THIS image
+    rgb:     HxWx3 uint8 colour image aligned with the depth image
+    z_range: (min, max) metres; points outside it are left out, like the model's own depth crop
+    Returns (points Nx3 float32 in metres, colours Nx3 uint8).
+    """
+    z_min, z_max = z_range
+    # Pixels with a usable depth inside the range (NaN/inf compare False, so they drop out too).
+    rows, cols = np.nonzero((depth > z_min) & (depth < z_max))
+    z = depth[rows, cols].astype(np.float32)
+    # Pinhole model, inverted: x = (u - cx) * z / fx, y = (v - cy) * z / fy (u = column, v = row).
+    x = (cols - K[0, 2]) * z / K[0, 0]
+    y = (rows - K[1, 2]) * z / K[1, 1]
+    return np.stack([x, y, z], axis=1).astype(np.float32), rgb[rows, cols]
+
+
 def crop_frame(depth, rgb, seg_map, K, box, min_size: int):
     """Crop depth / rgb (/ seg_map) to the box and return the arrays plus a corrected camera matrix.
 
@@ -1005,12 +1118,15 @@ def overlay_segmentation(img, segmap):
     return img
 
 
-def draw_overlay(rgb, grasps, scores, K, gripper_points, segments, segmap=None, best_index=None, crop=None) -> bytes:
+def draw_overlay(rgb, grasps, scores, K, gripper_points, segments, segmap=None, best_index=None, crop=None,
+                 crop_rect=None) -> bytes:
     """Grasp wireframes projected onto the captured RGB image (JPEG bytes).
 
     best_index: index (into `grasps`) of the grasp proposed to the robot; it is drawn last, thicker, in magenta.
     crop: optional dict with the applied crop ({"label", "confidence"}); when present, a line under the
         caption names the cropped object and its confidence.
+    crop_rect: optional (x0, y0, x1, y1) in pixels of `rgb`: the region that was sent to the model. Drawn as a cyan
+        rectangle when the overlay is drawn on the full (uncropped) frame.
     """
     # OpenCV draws in BGR, so convert the RGB image (this also makes a copy, leaving the original untouched).
     img = cv2.cvtColor(np.ascontiguousarray(rgb), cv2.COLOR_RGB2BGR)
@@ -1058,6 +1174,12 @@ def draw_overlay(rgb, grasps, scores, K, gripper_points, segments, segmap=None, 
         # from the gold tier it belongs to.
         if best_index is not None:
             draw(img, [best_index], BEST_BGR, 4)
+
+    # The region the model actually saw (only when the overlay is drawn on the full frame of a cropped capture).
+    if crop_rect is not None:
+        rx0, ry0, rx1, ry1 = (int(v) for v in crop_rect)
+        # rectangle() includes its end corner, and the crop is [x0, x1) x [y0, y1), hence the -1.
+        cv2.rectangle(img, (rx0, ry0), (rx1 - 1, ry1 - 1), CROP_BGR, 2, cv2.LINE_AA)
 
     # Caption: the grasp count, plus the best score if there are any grasps.
     label = f"{n} grasps" + (f" | best score {float(scores.max()):.2f} (magenta)" if n else " | none found")
@@ -1181,22 +1303,53 @@ def build_views(run_dir: Path) -> dict:
         position, rpy = grasp_to_target(grasps[best_index])
         best_grasp = {"index": best_index, "score": float(scores[best_index]), "position": position, "rpy": rpy}
 
-    # Make the 2D overlay and save it as a JPEG file: grasps drawn on the captured RGB image, with the segmentation
-    # map (captured["seg_map"], saved in input.npz at capture time) blended in underneath. The best grasp is magenta.
-    # When the frame was cropped before capture, the overlay shows the crop label as well.
-    crop = None
+    # The capture's meta.json: the crop that was applied (if any) and the depth range.
+    meta = {}
     meta_path = run_dir / "meta.json"
     if meta_path.is_file():
         try:
-            crop = (json.loads(meta_path.read_text()) or {}).get("crop")
+            meta = json.loads(meta_path.read_text()) or {}
         except Exception:
-            crop = None
+            meta = {}
+    crop = meta.get("crop")
+    applied = bool(crop and crop.get("applied"))
+
+    # What the views show. Normally that is the frame sent to the model (input.npz) and the model's own point
+    # cloud. After an LLM crop, the user wants to see the ORIGINAL full frame instead, so the capture also saved it
+    # as full.npz: the overlay is drawn on the full image (with the region sent to the model outlined) and the 3D
+    # view shows the full depth map as a point cloud. The grasps need no conversion: they are 3D poses in the
+    # camera frame, and cropping only shifted the principal point of K, not the 3D coordinates, so they project
+    # onto the full image with the full image's K.
+    view_rgb, view_K, view_seg = captured["rgb"], captured["K"], captured["seg_map"]
+    pc, pc_colors = result["pc_full"], result["pc_colors"]
+    crop_rect = None
+    full_path = run_dir / "full.npz"
+    if applied and full_path.is_file():
+        full = np.load(full_path)
+        x0, y0, x1, y1 = (int(crop[k]) for k in ("x0", "y0", "x1", "y1"))
+        view_rgb, view_K = full["rgb"], full["K"]
+        crop_rect = (x0, y0, x1, y1)
+        # The segmentation map was computed on the crop: paste it into an empty full-size map at the crop's place
+        # (only if its size matches the crop, which it always should).
+        small = captured["seg_map"]
+        if small.shape[:2] == (y1 - y0, x1 - x0):
+            view_seg = np.zeros(view_rgb.shape[:2], dtype=small.dtype)
+            view_seg[y0:y1, x0:x1] = small
+        else:
+            view_seg = None
+        # Full point cloud from the original depth map, limited to the same depth range as the model's input.
+        z_range = tuple(meta.get("z_range") or DEFAULT_Z_RANGE)
+        pc, pc_colors = depth_to_points(full["depth"], view_K, view_rgb, z_range)
+
+    # Make the 2D overlay and save it as a JPEG file: grasps drawn on the RGB image, with the segmentation map
+    # blended in underneath. The best grasp is magenta; after a crop the label line names the object and the cyan
+    # rectangle shows the region sent to the model.
     (run_dir / "overlay.jpg").write_bytes(
-        draw_overlay(captured["rgb"], grasps, scores, captured["K"], gp, seg, captured["seg_map"], best_index,
-                     crop=crop if (crop and crop.get("applied")) else None))
+        draw_overlay(view_rgb, grasps, scores, view_K, gp, seg, view_seg, best_index,
+                     crop=crop if applied else None, crop_rect=crop_rect))
     # Make the 3D scene description and save it as JSON text (the best grasp is a separate magenta layer).
     (run_dir / "scene.json").write_text(
-        scene_figure_json(result["pc_full"], result["pc_colors"], grasps, scores, gp, seg, best_index=best_index))
+        scene_figure_json(pc, pc_colors, grasps, scores, gp, seg, best_index=best_index))
     # Summary numbers for the status line (best_score is None when there are no grasps).
     return {"num_grasps": int(len(grasps)), "best_score": float(scores.max()) if scores.size else None,
             "best_grasp": best_grasp}
@@ -1277,12 +1430,14 @@ def create_app(feed: CameraFeed, server: ServerLink, state: dict, args) -> Flask
         with move_lock:
             proposal["message"] = message
         add_log(proposal, f"--- {message}")
+        # Same text in the step pill at the top of the page.
+        set_activity(state, "move", message)
 
     def planner_command(numbers, frame, approach=False):
         """Command line for one planner run (see build_planner_command; this one never adds --plan-only)."""
         return build_planner_command(args, numbers, frame, approach=approach)
 
-    def run_planner_process(proposal, cmd, record=False):
+    def run_planner_process(proposal, cmd, record=False, phases=None):
         """Run one planner process, streaming its output into the proposal's log. Returns its exit code.
 
         record: True = also store the joint angles and TCP poses the planner reports (approach point and grasp),
@@ -1290,8 +1445,24 @@ def create_app(feed: CameraFeed, server: ServerLink, state: dict, args) -> Flask
                 retreat move's end position is not one of the two shown positions.
         0 = success, > 0 = the planner reported a failure, < 0 = it was stopped by a signal (e.g. the time limit).
         Raises OSError if the process cannot be started at all.
+        phases: optional (plan_texts, move_texts) for the step pill. Cartesian_Path_Planner.py logs "Computing
+                Cartesian path..." before every planning call and "Executing Cartesian trajectory..." before every
+                motion; the n-th such line shows the n-th text of the matching list (the last one if there are more
+                lines than texts). This turns one planner run into "planning ...", "moving ...", "planning ..." steps.
         """
+        counts = {"plan": 0, "move": 0}  # how many planning / motion lines this run has printed so far
+
+        def show_phase(kind, texts):
+            # Step pill text for the counts[kind]-th line of this kind.
+            counts[kind] += 1
+            set_activity(state, "move", texts[min(counts[kind], len(texts)) - 1])
+
         def on_line(line):
+            if phases is not None:
+                if "Computing Cartesian path" in line:
+                    show_phase("plan", phases[0])
+                elif "Executing Cartesian trajectory" in line:
+                    show_phase("move", phases[1])
             found = parse_planner_line(line)
             if found is not None:
                 if record:
@@ -1352,8 +1523,19 @@ def create_app(feed: CameraFeed, server: ServerLink, state: dict, args) -> Flask
             # ---- 2. move to the grasp: six numbers (x y z roll pitch yaw) = an absolute pose in --move-frame ----
             # record=True: the joint angles and poses this run reports (approach point, grasp) replace the preview.
             set_step(proposal, "Planning and moving the robot to the grasp...")
+            # Step pill texts, in the order the planner prints its lines. With an approach point it plans the approach
+            # path, checks the final path, moves to the approach point, re-plans the final path from the real position
+            # and moves in; without one it plans once and moves once.
+            if args.approach_distance > 0.0:
+                phases = (["Planning the path to the approach point...",
+                           "Checking the final path to the grasp...",
+                           "Planning the final path to the grasp..."],
+                          ["Moving the robot to the approach point...",
+                           "Moving the robot in to the grasp..."])
+            else:
+                phases = (["Planning the path to the grasp..."], ["Moving the robot to the grasp..."])
             code = run_planner_process(proposal, planner_command(grasp_numbers(proposal), args.move_frame,
-                                                                 approach=True), record=True)
+                                                                 approach=True), record=True, phases=phases)
             if code < 0:
                 note = (f"The planner was stopped (signal {-code}), probably by the {MOVE_TIMEOUT} s time limit. "
                         "Check the robot's actual state before doing anything else.")
@@ -1379,7 +1561,9 @@ def create_app(feed: CameraFeed, server: ServerLink, state: dict, args) -> Flask
             if use_gripper and args.retreat_distance > 0.0:
                 set_step(proposal, f"Retreating {args.retreat_distance * 100:.1f} cm along the approach axis...")
                 numbers = ["0.000000", "0.000000", f"{-args.retreat_distance:.6f}"]
-                code = run_planner_process(proposal, planner_command(numbers, args.move_eef))
+                code = run_planner_process(proposal, planner_command(numbers, args.move_eef),
+                                           phases=(["Planning the retreat..."],
+                                                   [f"Retreating {args.retreat_distance * 100:.1f} cm with the part..."]))
                 if code != 0:
                     note = ("The part was gripped, but the retreat move failed (see the output below). The robot is "
                             "at the grasp point with the gripper CLOSED.")
@@ -1398,6 +1582,8 @@ def create_app(feed: CameraFeed, server: ServerLink, state: dict, args) -> Flask
             # Record the outcome. The proposal is now used up: its status is final, so it cannot be approved again.
             with move_lock:
                 proposal["status"], proposal["message"] = status, note
+            # The pick is over: the step pill shows the outcome (derived from the proposal's status).
+            clear_activity(state, ("move",))
 
     @app.get("/")
     def index():
@@ -1423,10 +1609,65 @@ def create_app(feed: CameraFeed, server: ServerLink, state: dict, args) -> Flask
         # Return the endless MJPEG stream; the boundary name must match the "--frame" marker in mjpeg().
         return no_store(Response(feed.mjpeg(which), mimetype="multipart/x-mixed-replace; boundary=frame"))
 
+    def stage_snapshot(proposal_view):
+        """The step the client is in, for the step pill: {"key", "text", "kind", "since"}.
+
+        kind sets the pill's colour: "busy" (amber, with a blinking dot and a seconds counter: the client is working),
+        "user" (blue: waiting for YOU), "ok" (green: ready), "warn" (amber: waiting for the camera or the model),
+        "bad" (red: something failed). since = time.time() when a busy step started (None for derived steps).
+        proposal_view: the proposal as proposal_snapshot() returns it (None when there is none).
+        """
+        # 1. Work in progress that the code reported itself (LLM, segmentation, inference, drawing, pick steps...).
+        with state["activity_lock"]:
+            activity = dict(state["activity"]) if state["activity"] else None
+        if activity is not None:
+            return {**activity, "kind": "busy"}
+        # 2. Otherwise, what is the client waiting for? Worked out from the rest of the state, in priority order.
+        if not feed.ok:
+            return {"key": "camera", "text": "Waiting for the camera...", "kind": "warn", "since": None}
+        if server.state == "starting":
+            return {"key": "model", "text": "Waiting for the grasp model to load on the GPU server...",
+                    "kind": "warn", "since": None}
+        if server.state in ("error", "stopped"):
+            return {"key": "model", "text": "The grasp model server cannot be reached (see the model pill)",
+                    "kind": "bad", "since": None}
+        if state["pending"] is not None:
+            # A capture is at the server but no explicit step is set (should not happen; safe fallback).
+            return {"key": "inference", "text": "Running grasp inference...", "kind": "busy", "since": None}
+        p = proposal_view
+        if p is not None:
+            if p["status"] == "awaiting":
+                text = "Waiting for you: check the magenta grasp, then approve or decline the move"
+                if (p.get("preview") or {}).get("status") == "running":
+                    # The dry run (planner --plan-only) is still working out the joint angles.
+                    text += " (checking the move plan...)"
+                return {"key": "approval", "text": text, "kind": "user", "since": None}
+            if p["status"] == "running":
+                # Between two explicit pick steps.
+                return {"key": "move", "text": p.get("message") or "Running the pick...", "kind": "busy",
+                        "since": None}
+            if p["status"] == "succeeded":
+                return {"key": "done", "text": "Pick finished. Ready for the next capture", "kind": "ok",
+                        "since": None}
+            if p["status"] == "failed":
+                return {"key": "failed", "text": "The pick stopped: see the robot-move panel", "kind": "bad",
+                        "since": None}
+        if state["last_error"]:
+            return {"key": "error", "text": "The last capture failed (see the message under the buttons)",
+                    "kind": "bad", "since": None}
+        return {"key": "ready", "text": "Ready: type an object to pick (optional), then press Capture & run",
+                "kind": "ok", "since": None}
+
     @app.get("/api/status")
     def status():
-        # Read everything under the lock so the pieces are consistent with each other.
-        with lock:
+        # Read everything under the lock so the pieces are consistent with each other, but wait for it at most 0.1 s:
+        # the capture route holds `lock` while FastSAM segments the image (seconds), and a status request that
+        # waited that long would freeze the page exactly when the step pill should say "Segmenting...". Without
+        # the lock the values are still safe to read (each one is replaced in one step); at worst one poll mixes a
+        # just-finished step with the next, and the next poll half a second later is consistent again.
+        have_lock = lock.acquire(timeout=0.1)
+        try:
+            proposal_view = proposal_snapshot()
             payload = {
                 # Camera health: working?, measured fps, last error text, image size.
                 "camera": {"ok": feed.ok, "fps": round(feed.fps, 1), "error": feed.error, "size": feed.size},
@@ -1440,18 +1681,34 @@ def create_app(feed: CameraFeed, server: ServerLink, state: dict, args) -> Flask
                 # Summary of the newest finished result (None before the first one).
                 "result": state["latest"],
                 # The best-grasp robot move awaiting approval / running / finished (None when there is none).
-                "proposal": proposal_snapshot(),
+                "proposal": proposal_view,
+                # The step the client is in, for the step pill (see stage_snapshot), and this computer's clock so
+                # the page can count the seconds of a busy step without relying on the browser's clock.
+                "stage": stage_snapshot(proposal_view),
+                "now": time.time(),
                 # Manual gripper buttons: enabled?, a command running?, and the last command's result.
                 "gripper": gripper_snapshot(),
                 # Settings the page displays (forward_passes is reported by the server).
                 "config": {"min_depth": args.min_depth, "max_depth": args.max_depth,
                            "forward_passes": server.forward_passes},
             }
+        finally:
+            if have_lock:
+                lock.release()
         # Convert the dictionary to a JSON response.
         return no_store(jsonify(payload))
 
     @app.post("/api/capture")
     def capture():
+        """Capture & run. The work is in capture_steps(); this wrapper only tidies the step pill afterwards."""
+        try:
+            return capture_steps()
+        finally:
+            # Whatever happened (refused, failed, or handed to the server), the LLM / segmentation steps of THIS
+            # request are over. A successful capture has already moved the pill on to "inference", which stays.
+            clear_activity(state, ("llm", "segment"))
+
+    def capture_steps():
         # Read the prompt text from the JSON body (empty if absent); limit it to 2000 characters.
         prompt = str((request.get_json(silent=True) or {}).get("prompt", ""))[:2000]
         # Grab the latest camera frame BEFORE the LLM call: the call can take seconds, so it must not
@@ -1482,6 +1739,8 @@ def create_app(feed: CameraFeed, server: ServerLink, state: dict, args) -> Flask
                 if llm is None:
                     crop_reason = "llm unavailable"
                 else:
+                    # Step pill: the LLM call takes seconds (tens of seconds on a CPU).
+                    set_activity(state, "llm", f'LLM cropping: finding "{prompt.strip()[:60]}" in the image (Gemma 4)...')
                     detections = llm.get_bounding_boxes(rgb, prompt.strip(),
                                                         server_url=args.llm_url,
                                                         model=args.llm_model,
@@ -1522,28 +1781,38 @@ def create_app(feed: CameraFeed, server: ServerLink, state: dict, args) -> Flask
             if moving:
                 return jsonify(error="The robot is moving. Wait until the move has finished."), 409
 
-            # Crop the frame to the selected box (or fall back to the full frame).
+            # Crop the frame to the selected box (or fall back to the full frame). The LLM's tight box is first
+            # grown into the crop region: padded by --llm-pad on every side and enlarged to at least
+            # --llm-min-size pixels around its centre, kept inside the image (expand_box). Small objects are
+            # therefore cropped with some surroundings instead of falling back to the full frame.
             depth_use, rgb_use, K_use = depth, rgb, K
             if detection is not None:
-                cropped = crop_frame(depth, rgb, None, K, detection["box"], args.llm_min_size)
+                height, width = rgb.shape[:2]
+                region = expand_box(detection["box"], width, height, args.llm_pad, args.llm_min_size)
+                # min_size=1: expand_box already enforced the minimum; only an empty region can fail here.
+                cropped = crop_frame(depth, rgb, None, K, region, 1)
+                # The LLM's own box, rounded, for meta.json (useful to judge the detection afterwards).
+                llm_box = [int(round(v)) for v in detection["box"]]
                 if cropped is not None:
                     depth_use, rgb_use, K_use = cropped["depth"], cropped["rgb"], cropped["K"]
                     crop_meta = {"applied": True,
                                 "x0": cropped["x0"], "y0": cropped["y0"],
                                 "x1": cropped["x1"], "y1": cropped["y1"],
+                                "llm_box": llm_box,
                                 "label": detection["label"], "confidence": detection["confidence"],
                                 "reason": None}
                 else:
-                    x0, y0, x1, y1 = detection["box"]
                     crop_meta = {"applied": False, "x0": None, "y0": None, "x1": None, "y1": None,
+                                "llm_box": llm_box,
                                 "label": detection["label"], "confidence": detection["confidence"],
-                                "reason": f"box too small ({x1 - x0:.0f}x{y1 - y0:.0f}px, "
-                                          f"minimum {args.llm_min_size}px)"}
+                                "reason": f"empty crop region {region}"}
             else:
                 crop_meta = {"applied": False, "x0": None, "y0": None, "x1": None, "y1": None,
                             "label": None, "confidence": None, "reason": crop_reason}
 
             # Segment the (possibly cropped) RGB image so the model can tell which regions belong to different objects.
+            set_activity(state, "segment", "Segmenting the " + ("cropped " if crop_meta["applied"] else "")
+                         + "image into objects (FastSAM)...")
             seg_map = seg_model.segment(rgb_use)
             # Run id = current date and time, e.g. 20261017-143005.
             run_id = time.strftime("%Y%m%d-%H%M%S")
@@ -1558,6 +1827,11 @@ def create_app(feed: CameraFeed, server: ServerLink, state: dict, args) -> Flask
             # Same keys as Odin.py's input_pc.npz, so inference.py can be pointed at any saved run.
             np.savez(run_dir / "input.npz", depth=depth_use.astype(np.float32), K=K_use.astype(np.float32),
                      rgb=rgb_use, seg_map=seg_map)
+            # After a crop, also keep the ORIGINAL full frame: the result views (overlay and 3D scene) show it
+            # instead of the crop (see build_views). Without a crop input.npz already is the full frame.
+            if crop_meta["applied"]:
+                np.savez(run_dir / "full.npz", depth=depth.astype(np.float32), K=np.asarray(K, dtype=np.float32),
+                         rgb=rgb)
             # Information saved alongside the capture.
             meta = {"id": run_id, "prompt": prompt, "captured_at": time.strftime("%Y-%m-%d %H:%M:%S"),
                     "z_range": [args.min_depth, args.max_depth], "forward_passes": server.forward_passes,
@@ -1573,10 +1847,14 @@ def create_app(feed: CameraFeed, server: ServerLink, state: dict, args) -> Flask
             # must not be approvable while (or after) the new result arrives.
             with move_lock:
                 state["proposal"] = None
+            # Step pill: from here on the GPU server works on it (set BEFORE submitting, so a very fast reply
+            # cannot be overtaken by this line; on_done / on_error clear it).
+            set_activity(state, "inference", "Running grasp inference (Contact-GraspNet on the GPU server)...")
             # Hand the request to the server link; if that fails, undo the "in progress" mark.
             if not server.submit(run_id, run_dir / "input.npz", run_dir / "result.npz",
                                  z_range=(args.min_depth, args.max_depth)):
                 state["pending"] = None
+                clear_activity(state, ("inference",))
                 return jsonify(error="ContactGraspnet_Server is not ready."), 503
         # Success: tell the page which run was started.
         return jsonify(id=run_id)
@@ -1638,6 +1916,8 @@ def create_app(feed: CameraFeed, server: ServerLink, state: dict, args) -> Flask
             if gripper["busy"]:
                 return jsonify(error="A gripper command is already running."), 409
             gripper["busy"], gripper["ok"], gripper["message"] = True, None, f"Gripper: {action}..."
+        # Step pill: the manual command takes about the gripper's actuation time.
+        set_activity(state, "gripper", f"{'Opening' if action == 'open' else 'Closing'} the gripper (manual button)...")
         try:
             # Runs gripper_node.py <action>; takes about the gripper's actuation time (Flask serves other requests
             # in other threads meanwhile, so the page keeps updating).
@@ -1645,6 +1925,7 @@ def create_app(feed: CameraFeed, server: ServerLink, state: dict, args) -> Flask
         finally:
             with move_lock:
                 gripper["busy"] = False
+            clear_activity(state, ("gripper",))
         # The last output line is gripper_node.py's own answer (or the reason it could not run).
         message = lines[-1] if lines else ("Gripper command finished." if ok else "Gripper command failed.")
         with move_lock:
@@ -1682,6 +1963,8 @@ def make_callbacks(state: dict, out_root: Path, args):
 
     def on_done(run_id, info):
         # Called when the model finishes a request successfully.
+        # Step pill: inference is over; now the overlay and the 3D scene are drawn (takes a second or two).
+        set_activity(state, "views", "Drawing the grasps and the 3D view...")
         try:
             # Build the overlay image and the 3D scene file from the result.
             summary = build_views(out_root / run_id)
@@ -1738,11 +2021,15 @@ def make_callbacks(state: dict, out_root: Path, args):
         finally:
             # Whatever happened, this capture is no longer in progress.
             state["pending"] = None
+            # Step pill: back to the derived steps (waiting for approval, ready, ...).
+            clear_activity(state, ("inference", "views"))
 
     def on_error(run_id, message):
         # Called when a request fails: remember the reason and free the "busy" flag.
         state["last_error"] = f"Inference failed: {message}"
         state["pending"] = None
+        # Step pill: the inference step has ended (the error is shown instead).
+        clear_activity(state, ("inference", "views"))
 
     # Hand both functions back to main().
     return on_done, on_error
@@ -1776,8 +2063,12 @@ def main():
                         help="seconds to wait for one LLM call (default: 120)")
     parser.add_argument("--no-llm", action="store_true",
                         help="disable LLM-based cropping; capture the full frame (the prompt is still saved)")
-    parser.add_argument("--llm-min-size", type=int, default=64,
-                        help="minimum crop box side in pixels; a smaller box falls back to the full frame")
+    parser.add_argument("--llm-pad", type=float, default=0.5,
+                        help="grow the LLM's box by this fraction of its width/height on EVERY side before cropping "
+                             "(default 0.5: twice as wide and tall), so the model also sees the surroundings")
+    parser.add_argument("--llm-min-size", type=int, default=128,
+                        help="minimum side of the crop region in pixels; smaller regions are enlarged around their "
+                             "centre (default 128)")
     # Flag (no value): swap the red and blue channels.
     parser.add_argument("--swap-rb", action="store_true", help="flip red/blue if the live colours look wrong")
     # --- robot motion (all of these only matter after the user approves a proposed move) ---
@@ -1832,6 +2123,9 @@ def main():
     # The minimum box side must at least be one pixel; below that the crop would be a mistake.
     if args.llm_min_size < 1:
         parser.error("--llm-min-size must be at least 1")
+    # A negative padding would shrink the box and cut into the object.
+    if args.llm_pad < 0:
+        parser.error("--llm-pad must be 0 or more")
     # The planner accepts 0 to 0.5 m; reject anything else here so the mistake shows at start-up.
     if not 0.0 <= args.approach_distance <= 0.5:
         parser.error("--approach-distance must be between 0 and 0.5 metres")
@@ -1855,9 +2149,11 @@ def main():
     # proposal = the best-grasp robot move (dict, see make_callbacks) or None; move_lock = the lock that guards it.
     # gripper = the manual Open/Close buttons' state: busy (a command is running), ok (last result: True / False /
     # None = none yet) and message (the last result text); guarded by move_lock as well.
+    # activity / activity_lock = the step the client is busy with, for the step pill (see set_activity()).
     state = {"pending": None, "last_error": None, "latest": None, "meta": {},
              "proposal": None, "move_lock": threading.Lock(),
-             "gripper": {"busy": False, "ok": None, "message": ""}}
+             "gripper": {"busy": False, "ok": None, "message": ""},
+             "activity": None, "activity_lock": threading.Lock()}
     # The two functions ServerLink calls on success / failure.
     on_done, on_error = make_callbacks(state, out_root, args)
     # Initialise ROS 2 before constructing CameraFeed, because CameraFeed is now a ROS 2 Node.
@@ -1931,6 +2227,13 @@ INDEX_HTML = r"""<!doctype html>
   .pill { padding:2px 10px; border-radius:999px; border:1px solid var(--line); font-size:12px; color:var(--muted); }
   .pill.ok { color:var(--ok); border-color:var(--ok); } .pill.warn { color:var(--warn); border-color:var(--warn); }
   .pill.bad { color:var(--bad); border-color:var(--bad); }
+  /* Step pill: blue = waiting for you; busy = amber with a blinking dot; long texts are cut with "..." */
+  .pill.user { color:var(--accent); border-color:var(--accent); font-weight:600; }
+  .pill.busy { color:var(--warn); border-color:var(--warn); }
+  .pill.busy::before { content:""; display:inline-block; width:7px; height:7px; margin-right:6px; border-radius:50%;
+                       background:var(--warn); animation:blink 1s infinite; vertical-align:middle; }
+  @keyframes blink { 50% { opacity:0.2; } }
+  #pill-stage { max-width:60vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   /* Flexible gap that pushes the link to the right edge of the header */
   header .spacer { flex:1; }
   a { color:var(--accent); }
@@ -1990,11 +2293,13 @@ INDEX_HTML = r"""<!doctype html>
 </style>
 </head>
 <body>
-<!-- Header: title, two status pills (filled in by the JavaScript below), and the link to the output window -->
+<!-- Header: title, three status pills (filled in by the JavaScript below), and the link to the output window -->
 <header>
   <h1>Gungnir Client</h1>
   <span class="pill" id="pill-camera">camera ...</span>
   <span class="pill" id="pill-server">model ...</span>
+  <!-- What the client is doing right now (segmenting, LLM cropping, inference, planning, moving, waiting for you...) -->
+  <span class="pill" id="pill-stage">step ...</span>
   <span class="spacer"></span>
   <!-- target="grasp-output" reuses the same browser window/tab each time the link is clicked -->
   <span class="live-only"><a href="/?view=results" target="grasp-output">Open output in a separate window</a></span>
@@ -2037,7 +2342,7 @@ INDEX_HTML = r"""<!doctype html>
     <div id="meta">No result yet. Press "Capture &amp; run".</div>
     <div class="two">
       <figure><div id="scene3d">3D scene appears here</div><figcaption>3D point cloud and grasps (drag to rotate, scroll to zoom). The best grasp is the thick magenta one.</figcaption></figure>
-      <figure><img class="view" id="overlay" alt="Grasps overlaid on the captured RGB image"><figcaption>Grasps projected onto the captured RGB image (gold = top 10%, green = top 30%, magenta = best grasp, proposed for the robot)</figcaption></figure>
+      <figure><img class="view" id="overlay" alt="Grasps overlaid on the captured RGB image"><figcaption>Grasps projected onto the captured RGB image (gold = top 10%, green = top 30%, magenta = best grasp, proposed for the robot; cyan box = region sent to the model after a prompt crop)</figcaption></figure>
     </div>
   </section>
   <!-- Proposed robot move: hidden until a result has a best grasp. The buttons only send the user's decision to
@@ -2091,6 +2396,14 @@ INDEX_HTML = r"""<!doctype html>
     // Model pill: its state, plus the restart count if it has restarted; the colour follows the state.
     const w = s.server, cls = {ready:'ok', busy:'warn', starting:'warn', error:'bad', stopped:'bad'}[w.state];
     setPill($('pill-server'), 'model: ' + w.state + (w.restarts ? ` (restarts: ${w.restarts})` : ''), cls);
+    // Step pill: what the client is doing now. A busy step also shows how long it has been running (seconds,
+    // measured with the client computer's clock: s.now - since). The full text is also the hover tooltip.
+    const st = s.stage;
+    if (st) {
+      const secs = (st.kind === 'busy' && st.since) ? Math.max(0, Math.round(s.now - st.since)) : null;
+      setPill($('pill-stage'), 'step: ' + st.text + (secs !== null ? ` (${secs} s)` : ''), st.kind);
+      $('pill-stage').title = st.text;
+    }
     // Show the depth range used by the colour map.
     $('depth-range').textContent = `${s.config.min_depth}-${s.config.max_depth} m`;
     // True while the robot is executing an approved move (a new capture is not allowed then).
@@ -2313,7 +2626,8 @@ INDEX_HTML = r"""<!doctype html>
   // responses cannot pile up.
   async function poll() {
     try { render(await (await fetch('/api/status', {cache: 'no-store'})).json()); }
-    catch (e) { setPill($('pill-camera'), 'server unreachable', 'bad'); }
+    catch (e) { setPill($('pill-camera'), 'server unreachable', 'bad');
+                setPill($('pill-stage'), 'step: unknown (the client is not answering)', 'bad'); }
     setTimeout(poll, 500);
   }
   // Start polling as soon as the page has loaded.

@@ -27,14 +27,15 @@ comparison (needs the GPU server + L515).
 
 - [ ] **1. Component analysis & requirement gathering**
   - [x] Confirm every reader/writer of the capture arrays (overlay, `scene.json`, `input.npz`/`result.npz`, client meta) still works after cropping. (Verified with real cv2/plotly against a synthetic cropped run.)
-  - [ ] Confirm whether the camera machine can reach the `llama-server` (endpoint shape confirmed via `LLM.py`: OpenAI-compatible base URL + model name, `$LLM_URL`/`$LLM_MODEL`, CLI flags; reachability not verifiable without the machine).
+  - [ ] Confirm whether the camera machine can reach the `llama-server` (endpoint shape confirmed via `LLM.py`: OpenAI-compatible base URL + model name, `$LLM_URL`/`$LLM_MODEL`, CLI flags; reachability not verifiable without the machine). *Dec 2026: `start_llm_server.py` now runs the server on the client PC itself (`http://localhost:8080`, model `gemma-4` = the client defaults), GPU when there is room, otherwise CPU. Not yet run on hardware.*
 - [x] **2. LLM integration**
   - [x] Extend `LLM.py` `_BBOX_SCHEMA` with a `confidence` field (0–1) and add it to the system prompt and the result dict; keep `bbox_xyxy` pixel output and clamping.
-  - [x] Import `LLM.py` lazily inside the capture route (it imports `openai`, which is not a dependency of the client today); never import at module top level.
+  - [x] Import `LLM.py` lazily inside the capture route (it imports `openai`; added to `requirements.txt` in Dec 2026, but the lazy import stays so a missing package still falls back); never import at module top level.
   - [x] Add CLI args to `main()`: `--llm-url`, `--llm-model`, `--llm-timeout`, `--no-llm`, `--llm-min-size`.
 - [x] **3. Cropping implementation**
   - [x] Add a `crop_frame()` helper: crop `depth`/`rgb`/`seg_map` to `[y0:y1, x0:x1]`, return the shifted `K` (shallow-copy, never mutate in place) and the crop metadata `{x0, y0, x1, y1, label, confidence, reason}`.
   - [x] Guard against empty/tiny boxes (< `--llm-min-size` px on either side) → return `None` (caller falls back to full frame).
+    *Dec 2026, at the author's request: superseded. The first hardware test rejected a 69x56 px box in simulation, so the box is now grown instead (`expand_box()`: `--llm-pad` 0.5 on every side, at least `--llm-min-size` 128 px, kept inside the image); only an empty region still falls back. The result views now show the original full frame (`full.npz`).*
 - [x] **4. Pipeline update**
   - [x] In `/api/capture`: read prompt → if non-empty and LLM enabled, call `get_bounding_boxes()` **before** acquiring `lock` (the LLM call can take seconds) → re-check state after the call → pick best detection (highest confidence; largest box as fallback) → crop → `seg_model.segment(cropped_rgb)` → save cropped npz with shifted `K` → record crop info in `meta.json`.
   - [x] Wrap the whole LLM step in try/except; on any failure, fall back to the full frame and log the reason.
@@ -57,3 +58,10 @@ comparison (needs the GPU server + L515).
 
 - `seg_map` saved in `input.npz` is ignored by the grasp server today (wrong key name; see above).
 - `Gungnir_Client_ROS2.py` holds the whole capture under a single lock; the LLM call adds latency to that lock. Treat the LLM call as pre-lock work; keep the segment+save section under the lock.
+
+---
+
+AI use: Claude (Anthropic; Claude Opus 5.5 via claude.ai), December 2026, updated the two italic/parenthetical notes
+about `llama-server` reachability and the `openai` dependency above, after adding `start_llm_server.py` and adding
+`openai` to `requirements.txt`, and the note under the tiny-box guard about the box padding. The rest of this file is
+unchanged.

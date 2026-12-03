@@ -11,6 +11,9 @@
 # markers that select the Jetson GPU TensorFlow wheel, and version floors that keep pip from
 # accepting the system's old packages.
 # Reviewed and tested by: Ryan Poliquin
+# Later edit by Claude (Anthropic; Claude Opus 5.5 via claude.ai), December 2026: added openai (used by LLM.py for
+# capture-time cropping) and huggingface_hub (used by start_llm_server.py to download the Gemma 4 model). Not yet
+# tested by the author.
 
 numpy>=2 ; sys_platform != "linux" or platform_machine == "aarch64"
 numpy>=1.26,<2 ; sys_platform == "linux" and platform_machine != "aarch64"
@@ -24,6 +27,10 @@ pyrender
 plotly
 flask
 ultralytics
+# LLM cropping: LLM.py talks to the Gemma 4 llama-server through the OpenAI-compatible API, and
+# start_llm_server.py downloads the model from Hugging Face (huggingface_hub is also a dependency of timm).
+openai
+huggingface_hub
 
 # --- PyTorch ---------------------------------------------------------------
 # Jetson (aarch64): installed by install.py from the CUDA 13.2 index.
