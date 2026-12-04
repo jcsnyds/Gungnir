@@ -34,7 +34,7 @@ Instructor: Dr. Alireza Fath.
 | Ryan Poliquin | System integration, ROS 2 / MoveIt launch and simulation, Jetson and WSL grasp server, gripper, setup script, documentation | TODO(team): GitHub / LinkedIn |
 | TODO(team) (`crhess01`) | Motion planning: Cartesian path planner joint-angle and TCP-pose reporting for the approval panel | TODO(team) |
 | TODO(team) (`jcsnyds`) | Repository owner, LLM object selection (`LLM.py`), project planning (`TODO.md`) | [GitHub](https://github.com/jcsnyds) |
-| TODO(team) | TODO(team) | TODO(team) |
+| Boaz Lovich | Hardware Designer, , Mechanical Tester | [LinkedIn](https://www.linkedin.com/in/boaz-lovich-322773237/) |
 
 ---
 
