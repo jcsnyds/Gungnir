@@ -1,0 +1,20 @@
+{
+  "id": "20261202-223055",
+  "prompt": "blue sphere",
+  "captured_at": "2026-12-02 22:30:55",
+  "z_range": [
+    0.1,
+    9
+  ],
+  "forward_passes": 5,
+  "crop": {
+    "applied": false,
+    "x0": null,
+    "y0": null,
+    "x1": null,
+    "y1": null,
+    "label": null,
+    "confidence": null,
+    "reason": "llm unavailable"
+  }
+}

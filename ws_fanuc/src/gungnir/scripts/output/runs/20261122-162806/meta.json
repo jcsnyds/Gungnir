@@ -1,0 +1,10 @@
+{
+  "id": "20261122-162806",
+  "prompt": "Pick up the Red Cylinder",
+  "captured_at": "2026-11-22 16:28:06",
+  "z_range": [
+    0.1,
+    9
+  ],
+  "forward_passes": 5
+}

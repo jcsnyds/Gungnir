@@ -1,0 +1,37 @@
+{
+  "id": "20261202-224530",
+  "prompt": "blue ball",
+  "captured_at": "2026-12-02 22:45:30",
+  "z_range": [
+    0.1,
+    9
+  ],
+  "forward_passes": 2,
+  "crop": {
+    "applied": false,
+    "x0": null,
+    "y0": null,
+    "x1": null,
+    "y1": null,
+    "label": null,
+    "confidence": null,
+    "reason": "llm unavailable"
+  },
+  "seconds": 0.76,
+  "num_grasps": 70,
+  "best_score": 0.6377268433570862,
+  "best_grasp": {
+    "index": 34,
+    "score": 0.6377268433570862,
+    "position": [
+      -0.3716515170827508,
+      0.026522993850708013,
+      0.6403657864451409
+    ],
+    "rpy": [
+      1.1328635668882634,
+      -0.18281515475558188,
+      -3.09845027761527
+    ]
+  }
+}

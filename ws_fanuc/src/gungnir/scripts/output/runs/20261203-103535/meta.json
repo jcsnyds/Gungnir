@@ -1,0 +1,30 @@
+{
+  "id": "20261203-103535",
+  "prompt": "Tape Measure",
+  "captured_at": "2026-12-03 10:35:35",
+  "z_range": [
+    0.1,
+    9
+  ],
+  "forward_passes": 5,
+  "crop": {
+    "applied": true,
+    "x0": 368,
+    "y0": 62,
+    "x1": 500,
+    "y1": 389,
+    "llm_box": [
+      401,
+      144,
+      467,
+      307
+    ],
+    "label": "Tape Measure",
+    "confidence": 0.95,
+    "reason": null
+  },
+  "seconds": 13.21,
+  "num_grasps": 0,
+  "best_score": null,
+  "best_grasp": null
+}

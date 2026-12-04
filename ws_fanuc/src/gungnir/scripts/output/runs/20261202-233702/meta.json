@@ -1,0 +1,37 @@
+{
+  "id": "20261202-233702",
+  "prompt": "blue sphere",
+  "captured_at": "2026-12-02 23:37:02",
+  "z_range": [
+    0.1,
+    9
+  ],
+  "forward_passes": 2,
+  "crop": {
+    "applied": false,
+    "x0": null,
+    "y0": null,
+    "x1": null,
+    "y1": null,
+    "label": "blue sphere",
+    "confidence": 0.95,
+    "reason": "box too small (69x56px, minimum 64px)"
+  },
+  "seconds": 1.37,
+  "num_grasps": 60,
+  "best_score": 0.755230188369751,
+  "best_grasp": {
+    "index": 13,
+    "score": 0.755230188369751,
+    "position": [
+      -0.21263475918471814,
+      0.03040102117061615,
+      0.6882352654814721
+    ],
+    "rpy": [
+      -0.1449251870629838,
+      -0.20995672926218345,
+      -0.4577448454544455
+    ]
+  }
+}
