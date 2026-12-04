@@ -1,0 +1,39 @@
+// generated from rosidl_adapter/resource/msg.idl.em
+// with input from rmi_msgs/msg/CallParam.msg
+// generated code does not contain a copyright notice
+
+
+module rmi_msgs {
+  module msg {
+    module CallParam_Constants {
+      const string AR = "AR";
+      const string PR = "PR";
+      const string SR = "SR";
+      const string R = "R";
+      const string P = "P";
+      @verbatim (language="comment", text=
+        "Constant")
+      const string INT = "INT";
+      const string INTEGER = "INT";
+      @verbatim (language="comment", text=
+        "Constant")
+      const string FLOAT = "FLOAT";
+      const string STRING = "String";
+      const string STR = "String";
+    };
+    @verbatim (language="comment", text=
+      "SPDX-FileCopyrightText: 2026, FANUC America Corporation" "\n"
+      "SPDX-FileCopyrightText: 2026, FANUC CORPORATION" "\n"
+      "" "\n"
+      "SPDX-License-Identifier: Apache-2.0")
+    struct CallParam {
+      string type;
+
+      int32 int_value;
+
+      float float_value;
+
+      string string_value;
+    };
+  };
+};

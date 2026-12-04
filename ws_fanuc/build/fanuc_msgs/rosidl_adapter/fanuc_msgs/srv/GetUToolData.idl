@@ -1,0 +1,29 @@
+// generated from rosidl_adapter/resource/srv.idl.em
+// with input from fanuc_msgs/srv/GetUToolData.srv
+// generated code does not contain a copyright notice
+
+#include "fanuc_msgs/msg/Frame.idl"
+
+module fanuc_msgs {
+  module srv {
+    @verbatim (language="comment", text=
+      "SPDX-FileCopyrightText: 2026, FANUC America Corporation" "\n"
+      "SPDX-FileCopyrightText: 2026, FANUC CORPORATION" "\n"
+      "" "\n"
+      "SPDX-License-Identifier: Apache-2.0")
+    struct GetUToolData_Request {
+      uint8 utool_number;
+
+      uint8 group;
+    };
+    struct GetUToolData_Response {
+      int32 result;
+
+      uint8 utool_number;
+
+      fanuc_msgs::msg::Frame frame;
+
+      uint8 group;
+    };
+  };
+};

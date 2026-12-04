@@ -1,0 +1,56 @@
+// generated from rosidl_adapter/resource/srv.idl.em
+// with input from rmi_msgs/srv/AddMotionInstruction.srv
+// generated code does not contain a copyright notice
+
+#include "rmi_msgs/msg/Cartesian.idl"
+#include "rmi_msgs/msg/Joint.idl"
+#include "rmi_msgs/msg/MotionInstructionOptions.idl"
+#include "rmi_msgs/msg/MotionType.idl"
+#include "rmi_msgs/msg/Representation.idl"
+#include "rmi_msgs/msg/SpeedType.idl"
+#include "rmi_msgs/msg/TermType.idl"
+
+module rmi_msgs {
+  module srv {
+    @verbatim (language="comment", text=
+      "SPDX-FileCopyrightText: 2026, FANUC America Corporation" "\n"
+      "SPDX-FileCopyrightText: 2026, FANUC CORPORATION" "\n"
+      "" "\n"
+      "SPDX-License-Identifier: Apache-2.0")
+    struct AddMotionInstruction_Request {
+      rmi_msgs::msg::MotionType motion_type;
+
+      @default (value=FALSE)
+      boolean incremental;
+
+      rmi_msgs::msg::Representation representation;
+
+      rmi_msgs::msg::Joint joint;
+
+      rmi_msgs::msg::Cartesian cartesian;
+
+      rmi_msgs::msg::SpeedType speed_type;
+
+      uint16 speed_value;
+
+      rmi_msgs::msg::TermType term_type;
+
+      uint8 term_value;
+
+      @verbatim (language="comment", text=
+        "for circular motion")
+      rmi_msgs::msg::Representation via_representation;
+
+      rmi_msgs::msg::Joint via_joint;
+
+      rmi_msgs::msg::Cartesian via_cartesian;
+
+      rmi_msgs::msg::MotionInstructionOptions options;
+    };
+    struct AddMotionInstruction_Response {
+      int32 result;
+
+      int32 sequence_id;
+    };
+  };
+};

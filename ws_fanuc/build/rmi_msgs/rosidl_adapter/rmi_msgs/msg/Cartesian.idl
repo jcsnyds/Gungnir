@@ -1,0 +1,63 @@
+// generated from rosidl_adapter/resource/msg.idl.em
+// with input from rmi_msgs/msg/Cartesian.msg
+// generated code does not contain a copyright notice
+
+
+module rmi_msgs {
+  module msg {
+    @verbatim (language="comment", text=
+      "SPDX-FileCopyrightText: 2026, FANUC America Corporation" "\n"
+      "SPDX-FileCopyrightText: 2026, FANUC CORPORATION" "\n"
+      "" "\n"
+      "SPDX-License-Identifier: Apache-2.0")
+    struct Cartesian {
+      @default (value=1)
+      int8 utool;
+
+      @default (value=0)
+      int8 uframe;
+
+      @default (value=1)
+      uint8 front;
+
+      @default (value=1)
+      uint8 up;
+
+      @default (value=0)
+      uint8 left;
+
+      @default (value=0)
+      uint8 flip;
+
+      @default (value=0)
+      int8 turn4;
+
+      @default (value=0)
+      int8 turn5;
+
+      @default (value=0)
+      int8 turn6;
+
+      @unit (value="mm")
+      float x;
+
+      float y;
+
+      float z;
+
+      @unit (value="deg")
+      float w;
+
+      float p;
+
+      float r;
+
+      @unit (value="mm or deg")
+      float ext1;
+
+      float ext2;
+
+      float ext3;
+    };
+  };
+};

@@ -1,0 +1,99 @@
+[0.016s] Invoking command in '/home/jcnsyds/sandbox/Gungnir/ws_fanuc/build/fanuc_dual_arm_example': CMAKE_PREFIX_PATH=/opt/ros/humble CONDA_PROMPT_MODIFIER=(gungnir) /home/jcnsyds/miniforge3/envs/gungnir/bin/cmake /home/jcnsyds/sandbox/Gungnir/ws_fanuc/src/fanuc_driver/fanuc_examples/fanuc_dual_arm_example -DAMENT_CMAKE_SYMLINK_INSTALL=1 -DCMAKE_INSTALL_PREFIX=/home/jcnsyds/sandbox/Gungnir/ws_fanuc/install/fanuc_dual_arm_example
+[0.115s] [33mCMake Warning (deprecated) at CMakeLists.txt:6 (cmake_minimum_required):
+[0.115s]   Compatibility with CMake < 3.10 will be removed from a future version of
+[0.115s]   CMake.
+[0.115s] 
+[0.115s]   Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+[0.115s]   to tell CMake that the project requires at least <min> but has been updated
+[0.115s]   to work with policies introduced by <max> or earlier.
+[0.115s] This warning is for project developers.  Use -Wno-author or -Wno-deprecated
+[0.115s] to suppress it.
+[0.115s] [0m
+[0.477s] -- The C compiler identification is GNU 11.4.0
+[1.021s] -- The CXX compiler identification is GNU 11.4.0
+[1.279s] -- Detecting C compiler ABI info
+[1.472s] -- Detecting C compiler ABI info - done
+[1.482s] -- Check for working C compiler: /usr/bin/cc - skipped
+[1.483s] -- Detecting C compile features
+[1.483s] -- Detecting C compile features - done
+[1.491s] -- Detecting CXX compiler ABI info
+[1.706s] -- Detecting CXX compiler ABI info - done
+[1.717s] -- Check for working CXX compiler: /usr/bin/c++ - skipped
+[1.717s] -- Detecting CXX compile features
+[1.718s] -- Detecting CXX compile features - done
+[1.723s] -- Found ament_cmake: 1.3.15 (/opt/ros/humble/share/ament_cmake/cmake)
+[1.843s] -- Found Python3: /home/jcnsyds/miniforge3/envs/gungnir/bin/python3 (found version "3.10.22") found components: Interpreter
+[1.888s] -- Override CMake install command with custom implementation using symlinks instead of copying resources
+[1.906s] -- Found moveit_ros_control_interface: 2.5.10 (/opt/ros/humble/share/moveit_ros_control_interface/cmake)
+[1.906s] [33mCMake Warning (policy) at /opt/ros/humble/share/moveit_ros_control_interface/cmake/ConfigExtras.cmake:3 (find_package):
+[1.906s]   Policy CMP0167 is not set: The FindBoost module is removed.  Run "cmake
+[1.906s]   --help-policy CMP0167" for policy details.  Use the cmake_policy command to
+[1.906s]   set the policy and suppress this warning.
+[1.906s] Call Stack (most recent call first):
+[1.906s]   /opt/ros/humble/share/moveit_ros_control_interface/cmake/moveit_ros_control_interfaceConfig.cmake:41 (include)
+[1.906s]   CMakeLists.txt:12 (find_package)
+[1.906s] This warning is for project developers.  Use -Wno-author or -Wno-policy to
+[1.906s] suppress it.
+[1.906s] [0m
+[2.085s] -- Found Boost: /usr/lib/x86_64-linux-gnu/cmake/Boost-1.74.0/BoostConfig.cmake (found version "1.74.0") found components: system thread
+[2.494s] -- Found rosidl_generator_c: 3.1.10 (/opt/ros/humble/share/rosidl_generator_c/cmake)
+[2.498s] -- Found rosidl_adapter: 3.1.10 (/opt/ros/humble/share/rosidl_adapter/cmake)
+[2.505s] -- Found rosidl_generator_cpp: 3.1.10 (/opt/ros/humble/share/rosidl_generator_cpp/cmake)
+[2.515s] -- Using all available rosidl_typesupport_c: rosidl_typesupport_fastrtps_c;rosidl_typesupport_introspection_c
+[2.528s] -- Using all available rosidl_typesupport_cpp: rosidl_typesupport_fastrtps_cpp;rosidl_typesupport_introspection_cpp
+[2.587s] -- Found rmw_implementation_cmake: 6.1.4 (/opt/ros/humble/share/rmw_implementation_cmake/cmake)
+[2.589s] -- Found rmw_fastrtps_cpp: 6.2.11 (/opt/ros/humble/share/rmw_fastrtps_cpp/cmake)
+[4.422s] -- Found OpenSSL: /usr/lib/x86_64-linux-gnu/libcrypto.so (found version "3.0.2")
+[6.956s] -- Found FastRTPS: /opt/ros/humble/include
+[10.612s] -- Using RMW implementation 'rmw_fastrtps_cpp' as default
+[10.619s] -- Found Threads: TRUE
+[10.692s] [33mCMake Warning (policy) at /opt/ros/humble/share/moveit_core/cmake/ConfigExtras.cmake:3 (find_package):
+[10.693s]   Policy CMP0167 is not set: The FindBoost module is removed.  Run "cmake
+[10.693s]   --help-policy CMP0167" for policy details.  Use the cmake_policy command to
+[10.693s]   set the policy and suppress this warning.
+[10.693s] Call Stack (most recent call first):
+[10.693s]   /opt/ros/humble/share/moveit_core/cmake/moveit_coreConfig.cmake:41 (include)
+[10.693s]   /opt/ros/humble/share/moveit_ros_control_interface/cmake/ament_cmake_export_dependencies-extras.cmake:21 (find_package)
+[10.693s]   /opt/ros/humble/share/moveit_ros_control_interface/cmake/moveit_ros_control_interfaceConfig.cmake:41 (include)
+[10.693s]   CMakeLists.txt:12 (find_package)
+[10.693s] This warning is for project developers.  Use -Wno-author or -Wno-policy to
+[10.693s] suppress it.
+[10.693s] [0m
+[10.708s] -- Found Boost: /usr/lib/x86_64-linux-gnu/cmake/Boost-1.74.0/BoostConfig.cmake (found version "1.74.0") found components: chrono date_time filesystem iostreams program_options regex serialization system thread
+[13.780s] -- Found tcb_span: 1.3.2 (/opt/ros/humble/share/tcb_span/cmake)
+[13.784s] -- Found rclcpp_lifecycle: 16.0.23 (/opt/ros/humble/share/rclcpp_lifecycle/cmake)
+[13.791s] -- Found parameter_traits: 0.7.7 (/opt/ros/humble/share/parameter_traits/cmake)
+[16.283s] -- library: /usr/lib/x86_64-linux-gnu/libcurl.so
+[16.477s] -- Found Eigen3: TRUE (found version "3.4.0")
+[16.477s] -- Ensuring Eigen3 include directory is part of orocos-kdl CMake target
+[18.809s] [33mCMake Warning (policy) at /opt/ros/humble/share/moveit_simple_controller_manager/cmake/ConfigExtras.cmake:3 (find_package):
+[18.809s]   Policy CMP0167 is not set: The FindBoost module is removed.  Run "cmake
+[18.809s]   --help-policy CMP0167" for policy details.  Use the cmake_policy command to
+[18.809s]   set the policy and suppress this warning.
+[18.809s] Call Stack (most recent call first):
+[18.809s]   /opt/ros/humble/share/moveit_simple_controller_manager/cmake/moveit_simple_controller_managerConfig.cmake:41 (include)
+[18.809s]   /opt/ros/humble/share/moveit_ros_control_interface/cmake/ament_cmake_export_dependencies-extras.cmake:21 (find_package)
+[18.809s]   /opt/ros/humble/share/moveit_ros_control_interface/cmake/moveit_ros_control_interfaceConfig.cmake:41 (include)
+[18.809s]   CMakeLists.txt:12 (find_package)
+[18.809s] This warning is for project developers.  Use -Wno-author or -Wno-policy to
+[18.809s] suppress it.
+[18.809s] [0m
+[18.811s] -- Found Boost: /usr/lib/x86_64-linux-gnu/cmake/Boost-1.74.0/BoostConfig.cmake (found version "1.74.0") found components: thread
+[18.881s] Traceback (most recent call last):
+[18.881s]   File "/opt/ros/humble/share/ament_cmake_core/cmake/core/package_xml_2_cmake.py", line 22, in <module>
+[18.881s]     from catkin_pkg.package import parse_package_string
+[18.881s] ModuleNotFoundError: No module named 'catkin_pkg'
+[18.884s] [31mCMake Error at /opt/ros/humble/share/ament_cmake_core/cmake/core/ament_package_xml.cmake:95 (message):
+[18.884s]   execute_process(/home/jcnsyds/miniforge3/envs/gungnir/bin/python3
+[18.884s]   /opt/ros/humble/share/ament_cmake_core/cmake/core/package_xml_2_cmake.py
+[18.884s]   /home/jcnsyds/sandbox/Gungnir/ws_fanuc/src/fanuc_driver/fanuc_examples/fanuc_dual_arm_example/package.xml
+[18.884s]   /home/jcnsyds/sandbox/Gungnir/ws_fanuc/build/fanuc_dual_arm_example/ament_cmake_core/package.cmake)
+[18.884s]   returned error code 1
+[18.884s] Call Stack (most recent call first):
+[18.884s]   /opt/ros/humble/share/ament_cmake_core/cmake/core/ament_package_xml.cmake:49 (_ament_package_xml)
+[18.884s]   /opt/ros/humble/share/ament_cmake_python/cmake/ament_python_install_package.cmake:60 (ament_package_xml)
+[18.884s]   /opt/ros/humble/share/ament_cmake_python/cmake/ament_python_install_package.cmake:39 (_ament_cmake_python_install_package)
+[18.884s]   CMakeLists.txt:24 (ament_python_install_package)
+[18.884s] 
+[18.884s] [0m
+[18.884s] -- Configuring incomplete, errors occurred!

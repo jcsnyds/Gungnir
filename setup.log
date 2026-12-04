@@ -1,0 +1,22 @@
+
+==> ROS 2 humble is missing required packages: ros-humble-ros-base, ros-humble-ros2launch, ros-humble-sensor-msgs, ros-humble-cv-bridge, python3-venv
+
+==> ROS 2 apt repository already configured
+    $ /usr/bin/sudo apt-get install -y ros-humble-ros-base ros-humble-ros2launch ros-humble-sensor-msgs ros-humble-cv-bridge python3-venv
+sudo: /etc/sudo.conf is owned by uid 65534, should be 0
+sudo: The "no new privileges" flag is set, which prevents sudo from running as root.
+sudo: If sudo is running in a container, you may need to adjust the container configuration to disable the flag.
+Traceback (most recent call last):
+  File "/home/jcnsyds/sandbox/Gungnir/setup.py", line 1453, in <module>
+    sys.exit(main())
+  File "/home/jcnsyds/sandbox/Gungnir/setup.py", line 1376, in main
+    ensure_ros2_installation()
+  File "/home/jcnsyds/sandbox/Gungnir/setup.py", line 364, in ensure_ros2_installation
+    run_privileged(["apt-get", "install", "-y", *packages])
+  File "/home/jcnsyds/sandbox/Gungnir/setup.py", line 263, in run_privileged
+    return run([*privileged_prefix(), *command], **kwargs)
+  File "/home/jcnsyds/sandbox/Gungnir/setup.py", line 213, in run
+    return subprocess.run(command, check=True, **kwargs)
+  File "/home/jcnsyds/miniforge3/envs/gungnir/lib/python3.10/subprocess.py", line 526, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['/usr/bin/sudo', 'apt-get', 'install', '-y', 'ros-humble-ros-base', 'ros-humble-ros2launch', 'ros-humble-sensor-msgs', 'ros-humble-cv-bridge', 'python3-venv']' returned non-zero exit status 1.

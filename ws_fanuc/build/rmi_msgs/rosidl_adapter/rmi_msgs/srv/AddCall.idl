@@ -1,0 +1,25 @@
+// generated from rosidl_adapter/resource/srv.idl.em
+// with input from rmi_msgs/srv/AddCall.srv
+// generated code does not contain a copyright notice
+
+#include "rmi_msgs/msg/CallParam.idl"
+
+module rmi_msgs {
+  module srv {
+    @verbatim (language="comment", text=
+      "SPDX-FileCopyrightText: 2026, FANUC America Corporation" "\n"
+      "SPDX-FileCopyrightText: 2026, FANUC CORPORATION" "\n"
+      "" "\n"
+      "SPDX-License-Identifier: Apache-2.0")
+    struct AddCall_Request {
+      string program_name;
+
+      sequence<rmi_msgs::msg::CallParam> params;
+    };
+    struct AddCall_Response {
+      int32 result;
+
+      int32 sequence_id;
+    };
+  };
+};

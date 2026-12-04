@@ -1,0 +1,24 @@
+// generated from rosidl_adapter/resource/srv.idl.em
+// with input from rmi_msgs/srv/CallCommand.srv
+// generated code does not contain a copyright notice
+
+#include "rmi_msgs/msg/Command.idl"
+#include "rmi_msgs/msg/CommandOptions.idl"
+
+module rmi_msgs {
+  module srv {
+    @verbatim (language="comment", text=
+      "SPDX-FileCopyrightText: 2026, FANUC America Corporation" "\n"
+      "SPDX-FileCopyrightText: 2026, FANUC CORPORATION" "\n"
+      "" "\n"
+      "SPDX-License-Identifier: Apache-2.0")
+    struct CallCommand_Request {
+      rmi_msgs::msg::Command command;
+
+      rmi_msgs::msg::CommandOptions options;
+    };
+    struct CallCommand_Response {
+      int32 result;
+    };
+  };
+};

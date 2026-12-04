@@ -1,0 +1,23 @@
+{
+  "package_name": "rmi_msgs",
+  "non_idl_tuples": [
+    "/home/jcnsyds/sandbox/Gungnir/ws_fanuc/src/fanuc_driver/rmi_msgs:msg/Joint.msg",
+    "/home/jcnsyds/sandbox/Gungnir/ws_fanuc/src/fanuc_driver/rmi_msgs:msg/Cartesian.msg",
+    "/home/jcnsyds/sandbox/Gungnir/ws_fanuc/src/fanuc_driver/rmi_msgs:msg/Representation.msg",
+    "/home/jcnsyds/sandbox/Gungnir/ws_fanuc/src/fanuc_driver/rmi_msgs:msg/MotionType.msg",
+    "/home/jcnsyds/sandbox/Gungnir/ws_fanuc/src/fanuc_driver/rmi_msgs:msg/SpeedType.msg",
+    "/home/jcnsyds/sandbox/Gungnir/ws_fanuc/src/fanuc_driver/rmi_msgs:msg/TermType.msg",
+    "/home/jcnsyds/sandbox/Gungnir/ws_fanuc/src/fanuc_driver/rmi_msgs:msg/MotionInstructionOptions.msg",
+    "/home/jcnsyds/sandbox/Gungnir/ws_fanuc/src/fanuc_driver/rmi_msgs:msg/Command.msg",
+    "/home/jcnsyds/sandbox/Gungnir/ws_fanuc/src/fanuc_driver/rmi_msgs:msg/CommandOptions.msg",
+    "/home/jcnsyds/sandbox/Gungnir/ws_fanuc/src/fanuc_driver/rmi_msgs:msg/CallParam.msg",
+    "/home/jcnsyds/sandbox/Gungnir/ws_fanuc/src/fanuc_driver/rmi_msgs:srv/AddMotionInstruction.srv",
+    "/home/jcnsyds/sandbox/Gungnir/ws_fanuc/src/fanuc_driver/rmi_msgs:srv/CallCommand.srv",
+    "/home/jcnsyds/sandbox/Gungnir/ws_fanuc/src/fanuc_driver/rmi_msgs:srv/AddCall.srv",
+    "/home/jcnsyds/sandbox/Gungnir/ws_fanuc/src/fanuc_driver/rmi_msgs:srv/AddWaitDIN.srv",
+    "/home/jcnsyds/sandbox/Gungnir/ws_fanuc/src/fanuc_driver/rmi_msgs:srv/AddSetUFrame.srv",
+    "/home/jcnsyds/sandbox/Gungnir/ws_fanuc/src/fanuc_driver/rmi_msgs:srv/AddSetUTool.srv",
+    "/home/jcnsyds/sandbox/Gungnir/ws_fanuc/src/fanuc_driver/rmi_msgs:srv/AddWaitTime.srv",
+    "/home/jcnsyds/sandbox/Gungnir/ws_fanuc/src/fanuc_driver/rmi_msgs:srv/AddSetPayload.srv"
+  ]
+}

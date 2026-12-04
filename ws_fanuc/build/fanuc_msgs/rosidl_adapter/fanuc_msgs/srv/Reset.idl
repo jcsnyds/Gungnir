@@ -1,0 +1,20 @@
+// generated from rosidl_adapter/resource/srv.idl.em
+// with input from fanuc_msgs/srv/Reset.srv
+// generated code does not contain a copyright notice
+
+
+module fanuc_msgs {
+  module srv {
+    @verbatim (language="comment", text=
+      "SPDX-FileCopyrightText: 2026, FANUC America Corporation" "\n"
+      "SPDX-FileCopyrightText: 2026, FANUC CORPORATION" "\n"
+      "" "\n"
+      "SPDX-License-Identifier: Apache-2.0")
+    struct Reset_Request {
+      uint8 structure_needs_at_least_one_member;
+    };
+    struct Reset_Response {
+      int32 result;
+    };
+  };
+};

@@ -9,6 +9,9 @@ paths (empty prompt, zero detections, unreachable server, bad/tiny boxes) via a 
 Not verified: a live `llama-server` call from the camera machine and a real full-frame vs cropped grasp
 comparison (needs the GPU server + L515).
 
+**Status Update by Human** (2026-12-3)
+Verfied LLM implementation on hardware. Pipeline works for a real world grasp.
+
 **Goal:** Pick an object by name. The user types a prompt into the web UI (e.g. "the blue mug"); Gemma4 (via `LLM.py` and an OpenAI-compatible `llama-server`) draws a bounding box on the captured RGB frame, the image is cropped to that box, and only the cropped image is sent to the segmentation stage.
 
 **Why:** FastSAM (and the depth/rgb data sent to Contact-GraspNet) currently process the full frame on every capture. Cropping to the requested object before segmentation cuts the segmentation compute while keeping grasp prediction behaviour intact.

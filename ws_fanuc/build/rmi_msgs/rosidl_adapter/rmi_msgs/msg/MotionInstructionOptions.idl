@@ -1,0 +1,103 @@
+// generated from rosidl_adapter/resource/msg.idl.em
+// with input from rmi_msgs/msg/MotionInstructionOptions.msg
+// generated code does not contain a copyright notice
+
+
+module rmi_msgs {
+  module msg {
+    module MotionInstructionOptions_Constants {
+      @verbatim (language="comment", text=
+        "Time Before")
+      const string LCB_TYPE_TB = "TB";
+      @verbatim (language="comment", text=
+        "Time After")
+      const string LCB_TYPE_TA = "TA";
+      @verbatim (language="comment", text=
+        "Distance Before")
+      const string LCB_TYPE_DB = "DB";
+      const uint8 PORT_TYPE_DOUT = 1;
+      const uint8 PORT_TYPE_DO = 1;
+      const uint8 PORT_TYPE_ROUT = 2;
+      const uint8 PORT_TYPE_RO = 2;
+    };
+    @verbatim (language="comment", text=
+      "SPDX-FileCopyrightText: 2026, FANUC America Corporation" "\n"
+      "SPDX-FileCopyrightText: 2026, FANUC CORPORATION" "\n"
+      "" "\n"
+      "SPDX-License-Identifier: Apache-2.0")
+    struct MotionInstructionOptions {
+      @default (value=FALSE)
+      boolean use_acc;
+
+      uint8 acc;
+
+      @default (value=FALSE)
+      boolean use_offset_pr_number;
+
+      uint16 offset_pr_number;
+
+      @default (value=FALSE)
+      boolean use_vision_pr_number;
+
+      uint16 vision_pr_number;
+
+      @default (value=FALSE)
+      boolean use_wrist_joint;
+
+      @default (value="ON")
+      string wrist_joint;
+
+      @default (value=FALSE)
+      boolean use_mrot;
+
+      @default (value="ON")
+      string mrot;
+
+      @default (value=FALSE)
+      boolean use_lcb_type;
+
+      string lcb_type;
+
+      @default (value=FALSE)
+      boolean use_lcb_value;
+
+      uint16 lcb_value;
+
+      @default (value=FALSE)
+      boolean use_port_type;
+
+      uint8 port_type;
+
+      @default (value=FALSE)
+      boolean use_port_number;
+
+      uint16 port_number;
+
+      @default (value=FALSE)
+      boolean use_port_value;
+
+      string port_value;
+
+      @default (value=FALSE)
+      boolean use_tool_offset_pr_number;
+
+      uint16 tool_offset_pr_number;
+
+      @default (value=FALSE)
+      boolean use_alim;
+
+      int32 alim;
+
+      @default (value=FALSE)
+      boolean use_alim_reg;
+
+      uint16 alim_reg;
+
+      @default (value=FALSE)
+      boolean use_no_blend;
+
+      @default (value="ON")
+      string no_blend;
+    };
+  };
+};

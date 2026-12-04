@@ -1,0 +1,24 @@
+// generated from rosidl_adapter/resource/msg.idl.em
+// with input from rmi_msgs/msg/TermType.msg
+// generated code does not contain a copyright notice
+
+
+module rmi_msgs {
+  module msg {
+    module TermType_Constants {
+      const string FINE = "FINE";
+      const string CNT = "CNT";
+      const string CR = "CR";
+      const string CD = "CD";
+    };
+    @verbatim (language="comment", text=
+      "SPDX-FileCopyrightText: 2026, FANUC America Corporation" "\n"
+      "SPDX-FileCopyrightText: 2026, FANUC CORPORATION" "\n"
+      "" "\n"
+      "SPDX-License-Identifier: Apache-2.0")
+    struct TermType {
+      @default (value="FINE")
+      string type;
+    };
+  };
+};

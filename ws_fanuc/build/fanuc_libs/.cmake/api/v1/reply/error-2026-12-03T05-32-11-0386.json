@@ -1,0 +1,37 @@
+{
+	"cmake" : 
+	{
+		"generator" : 
+		{
+			"multiConfig" : false,
+			"name" : "Unix Makefiles"
+		},
+		"paths" : 
+		{
+			"cmake" : "/home/jcnsyds/miniforge3/envs/gungnir/lib/python3.10/site-packages/cmake/data/bin/cmake",
+			"cpack" : "/home/jcnsyds/miniforge3/envs/gungnir/lib/python3.10/site-packages/cmake/data/bin/cpack",
+			"ctest" : "/home/jcnsyds/miniforge3/envs/gungnir/lib/python3.10/site-packages/cmake/data/bin/ctest",
+			"root" : "/home/jcnsyds/miniforge3/envs/gungnir/lib/python3.10/site-packages/cmake/data/share/cmake-4.5"
+		},
+		"version" : 
+		{
+			"isDirty" : false,
+			"major" : 4,
+			"minor" : 5,
+			"patch" : 1,
+			"string" : "4.5.1",
+			"suffix" : ""
+		}
+	},
+	"objects" : [],
+	"reply" : 
+	{
+		"client-colcon-cmake" : 
+		{
+			"codemodel-v2" : 
+			{
+				"error" : "no buildsystem generated"
+			}
+		}
+	}
+}

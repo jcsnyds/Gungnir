@@ -1,0 +1,601 @@
+[0.000000] (-) TimerEvent: {}
+[0.000090] (fanuc_dual_arm_example) JobQueued: {'identifier': 'fanuc_dual_arm_example', 'dependencies': OrderedDict()}
+[0.000106] (fanuc_libs) JobQueued: {'identifier': 'fanuc_libs', 'dependencies': OrderedDict()}
+[0.000115] (fanuc_moveit_config) JobQueued: {'identifier': 'fanuc_moveit_config', 'dependencies': OrderedDict()}
+[0.000122] (fanuc_msgs) JobQueued: {'identifier': 'fanuc_msgs', 'dependencies': OrderedDict()}
+[0.000128] (rmi_msgs) JobQueued: {'identifier': 'rmi_msgs', 'dependencies': OrderedDict()}
+[0.000135] (slider_publisher) JobQueued: {'identifier': 'slider_publisher', 'dependencies': OrderedDict()}
+[0.000141] (fanuc_hardware_interface) JobQueued: {'identifier': 'fanuc_hardware_interface', 'dependencies': OrderedDict([('fanuc_libs', '/home/jcnsyds/sandbox/Gungnir/ws_fanuc/install/fanuc_libs')])}
+[0.000149] (fanuc_rmi_controller_example) JobQueued: {'identifier': 'fanuc_rmi_controller_example', 'dependencies': OrderedDict([('fanuc_moveit_config', '/home/jcnsyds/sandbox/Gungnir/ws_fanuc/install/fanuc_moveit_config'), ('fanuc_msgs', '/home/jcnsyds/sandbox/Gungnir/ws_fanuc/install/fanuc_msgs'), ('rmi_msgs', '/home/jcnsyds/sandbox/Gungnir/ws_fanuc/install/rmi_msgs')])}
+[0.000159] (fanuc_controllers) JobQueued: {'identifier': 'fanuc_controllers', 'dependencies': OrderedDict([('fanuc_libs', '/home/jcnsyds/sandbox/Gungnir/ws_fanuc/install/fanuc_libs'), ('fanuc_msgs', '/home/jcnsyds/sandbox/Gungnir/ws_fanuc/install/fanuc_msgs'), ('rmi_msgs', '/home/jcnsyds/sandbox/Gungnir/ws_fanuc/install/rmi_msgs'), ('fanuc_hardware_interface', '/home/jcnsyds/sandbox/Gungnir/ws_fanuc/install/fanuc_hardware_interface')])}
+[0.000168] (fanuc_forward_command) JobQueued: {'identifier': 'fanuc_forward_command', 'dependencies': OrderedDict([('fanuc_libs', '/home/jcnsyds/sandbox/Gungnir/ws_fanuc/install/fanuc_libs'), ('fanuc_hardware_interface', '/home/jcnsyds/sandbox/Gungnir/ws_fanuc/install/fanuc_hardware_interface')])}
+[0.000176] (gungnir) JobQueued: {'identifier': 'gungnir', 'dependencies': OrderedDict([('fanuc_libs', '/home/jcnsyds/sandbox/Gungnir/ws_fanuc/install/fanuc_libs'), ('fanuc_msgs', '/home/jcnsyds/sandbox/Gungnir/ws_fanuc/install/fanuc_msgs'), ('rmi_msgs', '/home/jcnsyds/sandbox/Gungnir/ws_fanuc/install/rmi_msgs'), ('fanuc_hardware_interface', '/home/jcnsyds/sandbox/Gungnir/ws_fanuc/install/fanuc_hardware_interface'), ('fanuc_controllers', '/home/jcnsyds/sandbox/Gungnir/ws_fanuc/install/fanuc_controllers')])}
+[0.000186] (fanuc_libs) JobStarted: {'identifier': 'fanuc_libs'}
+[0.010097] (fanuc_msgs) JobStarted: {'identifier': 'fanuc_msgs'}
+[0.012591] (rmi_msgs) JobStarted: {'identifier': 'rmi_msgs'}
+[0.014536] (fanuc_moveit_config) JobStarted: {'identifier': 'fanuc_moveit_config'}
+[0.017070] (fanuc_dual_arm_example) JobStarted: {'identifier': 'fanuc_dual_arm_example'}
+[0.018836] (slider_publisher) JobStarted: {'identifier': 'slider_publisher'}
+[0.021804] (fanuc_libs) JobProgress: {'identifier': 'fanuc_libs', 'progress': 'cmake'}
+[0.022570] (fanuc_libs) Command: {'cmd': ['/home/jcnsyds/miniforge3/envs/gungnir/bin/cmake', '/home/jcnsyds/sandbox/Gungnir/ws_fanuc/src/fanuc_driver/fanuc_libs', '-DAMENT_CMAKE_SYMLINK_INSTALL=1', '-DCMAKE_INSTALL_PREFIX=/home/jcnsyds/sandbox/Gungnir/ws_fanuc/install/fanuc_libs'], 'cwd': '/home/jcnsyds/sandbox/Gungnir/ws_fanuc/build/fanuc_libs', 'env': OrderedDict([('LESSOPEN', '| /usr/bin/lesspipe %s'), ('CONDA_PROMPT_MODIFIER', '(gungnir)'), ('USER', 'jcnsyds'), ('PIP_CONSTRAINT', '/home/jcnsyds/sandbox/Gungnir/constraints.txt'), ('XDG_DATA_DIRS_CONDA_BACKUP', '/usr/local/share:/usr/share:/var/lib/snapd/desktop'), ('SHLVL', '1'), ('LD_LIBRARY_PATH', '/opt/ros/humble/opt/rviz_ogre_vendor/lib:/opt/ros/humble/lib/x86_64-linux-gnu:/opt/ros/humble/lib:/home/jcnsyds/GridPro/lib/linux64:'), ('HOME', '/home/jcnsyds'), ('CONDA_SHLVL', '2'), ('OLDPWD', '/home/jcnsyds/sandbox/Gungnir/ws_fanuc'), ('ROS_PYTHON_VERSION', '3'), ('DBUS_SESSION_BUS_ADDRESS', 'unix:path=/run/user/1000/bus'), ('_CE_M', ''), ('WSL_DISTRO_NAME', 'Ubuntu'), ('PYTHONNOUSERSITE', '1'), ('_CONDA_ROOT', '/home/jcnsyds/miniforge3'), ('WAYLAND_DISPLAY', 'wayland-0'), ('ROS_DISTRO', 'humble'), ('LOGNAME', 'jcnsyds'), ('NAME', 'Dell'), ('WSL_INTEROP', '/run/WSL/488_interop'), ('PULSE_SERVER', 'unix:/mnt/wslg/PulseServer'), ('_', '/home/jcnsyds/miniforge3/envs/gungnir/bin/python3'), ('ROS_VERSION', '2'), ('TERM', 'xterm-256color'), ('_CE_CONDA', ''), ('ROS_LOCALHOST_ONLY', '0'), ('PATH', '/opt/ros/humble/bin:/home/jcnsyds/.local/bin:/home/jcnsyds/.local/bin:/home/jcnsyds/GridPro/lc_mngr:/home/jcnsyds/GridPro/bin:/home/jcnsyds/miniforge3/envs/gungnir/bin:/home/jcnsyds/miniforge3/condabin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/usr/lib/wsl/lib:/mnt/c/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.3/bin/x64:/mnt/c/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.3/bin:/mnt/c/Program Files (x86)/NVIDIA Corporation/PhysX/Common:/mnt/c/SIMULIA/Commands:/mnt/c/Program Files/Microsoft MPI/Bin:/mnt/c/WINDOWS/system32:/mnt/c/WINDOWS:/mnt/c/WINDOWS/System32/Wbem:/mnt/c/WINDOWS/System32/WindowsPowerShell/v1.0:/mnt/c/WINDOWS/System32/OpenSSH:/mnt/c/Program Files/dotnet:/mnt/c/Program Files/Microsoft SQL Server/Client SDK/ODBC/170/Tools/Binn:/mnt/c/Program Files (x86)/Microsoft SQL Server/150/Tools/Binn:/mnt/c/Program Files/Microsoft SQL Server/150/Tools/Binn:/mnt/c/Program Files/Microsoft SQL Server/150/DTS/Binn:/mnt/c/Program Files (x86)/Windows Kits/8.1/Windows Performance Toolkit:/mnt/c/Program Files/PuTTY:/mnt/c/Program Files/NVIDIA Corporation/NVIDIA App/NvDLISR:/mnt/c/Program Files/PowerToys/DSCModules:/mnt/c/Program Files/NVIDIA Corporation/Nsight Compute 2026.2.1:/mnt/c/Program Files/WSL:/mnt/c/Program Files/usbipd-win:/mnt/c/Users/jcsny/AppData/Local/Microsoft/WindowsApps:/mnt/c/Users/jcsny/AppData/Local/Programs/Microsoft VS Code/bin:/mnt/c/Users/jcsny/AppData/Local/Programs/ClaudeScience:/mnt/c/Users/jcsny/AppData/Local/Programs/Microsoft VS Code/bin/copilot-shim:/snap/bin'), ('XDG_RUNTIME_DIR', '/run/user/1000'), ('MAMBA_ROOT_PREFIX', '/home/jcnsyds/miniforge3'), ('DISPLAY', ':0'), ('TF_FORCE_GPU_ALLOW_GROWTH', 'true'), ('LANG', 'C.UTF-8'), ('CONDA_PREFIX_1', '/home/jcnsyds/miniforge3'), ('LS_COLORS', 'rs=0:di=01;34:ln=01;36:mh=00:pi=40;33:so=01;35:do=01;35:bd=40;33;01:cd=40;33;01:or=40;31;01:mi=00:su=37;41:sg=30;43:ca=30;41:tw=30;42:ow=34;42:st=37;44:ex=01;32:*.tar=01;31:*.tgz=01;31:*.arc=01;31:*.arj=01;31:*.taz=01;31:*.lha=01;31:*.lz4=01;31:*.lzh=01;31:*.lzma=01;31:*.tlz=01;31:*.txz=01;31:*.tzo=01;31:*.t7z=01;31:*.zip=01;31:*.z=01;31:*.dz=01;31:*.gz=01;31:*.lrz=01;31:*.lz=01;31:*.lzo=01;31:*.xz=01;31:*.zst=01;31:*.tzst=01;31:*.bz2=01;31:*.bz=01;31:*.tbz=01;31:*.tbz2=01;31:*.tz=01;31:*.deb=01;31:*.rpm=01;31:*.jar=01;31:*.war=01;31:*.ear=01;31:*.sar=01;31:*.rar=01;31:*.alz=01;31:*.ace=01;31:*.zoo=01;31:*.cpio=01;31:*.7z=01;31:*.rz=01;31:*.cab=01;31:*.wim=01;31:*.swm=01;31:*.dwm=01;31:*.esd=01;31:*.jpg=01;35:*.jpeg=01;35:*.mjpg=01;35:*.mjpeg=01;35:*.gif=01;35:*.bmp=01;35:*.pbm=01;35:*.pgm=01;35:*.ppm=01;35:*.tga=01;35:*.xbm=01;35:*.xpm=01;35:*.tif=01;35:*.tiff=01;35:*.png=01;35:*.svg=01;35:*.svgz=01;35:*.mng=01;35:*.pcx=01;35:*.mov=01;35:*.mpg=01;35:*.mpeg=01;35:*.m2v=01;35:*.mkv=01;35:*.webm=01;35:*.webp=01;35:*.ogm=01;35:*.mp4=01;35:*.m4v=01;35:*.mp4v=01;35:*.vob=01;35:*.qt=01;35:*.nuv=01;35:*.wmv=01;35:*.asf=01;35:*.rm=01;35:*.rmvb=01;35:*.flc=01;35:*.avi=01;35:*.fli=01;35:*.flv=01;35:*.gl=01;35:*.dl=01;35:*.xcf=01;35:*.xwd=01;35:*.yuv=01;35:*.cgm=01;35:*.emf=01;35:*.ogv=01;35:*.ogx=01;35:*.aac=00;36:*.au=00;36:*.flac=00;36:*.m4a=00;36:*.mid=00;36:*.midi=00;36:*.mka=00;36:*.mp3=00;36:*.mpc=00;36:*.ogg=00;36:*.ra=00;36:*.wav=00;36:*.oga=00;36:*.opus=00;36:*.spx=00;36:*.xspf=00;36:'), ('XML_CATALOG_FILES', 'file:///home/jcnsyds/miniforge3/etc/xml/catalog file:///etc/xml/catalog file:///home/jcnsyds/miniforge3/etc/xml/catalog file:///etc/xml/catalog file:///home/jcnsyds/miniforge3/etc/xml/catalog file:///etc/xml/catalog'), ('AMENT_PREFIX_PATH', '/opt/ros/humble'), ('CONDA_PYTHON_EXE', '/home/jcnsyds/miniforge3/bin/python'), ('SHELL', '/bin/bash'), ('LESSCLOSE', '/usr/bin/lesspipe %s %s'), ('CONDA_DEFAULT_ENV', 'gungnir'), ('_CONDA_EXE', '/home/jcnsyds/miniforge3/bin/conda'), ('MAMBA_EXE', '/home/jcnsyds/miniforge3/bin/mamba'), ('GRIDPRO', '/home/jcnsyds/GridPro'), ('PWD', '/home/jcnsyds/sandbox/Gungnir/ws_fanuc/build/fanuc_libs'), ('CONDA_EXE', '/home/jcnsyds/miniforge3/bin/conda'), ('XDG_DATA_DIRS', '/home/jcnsyds/miniforge3/share:/usr/local/share:/usr/share:/var/lib/snapd/desktop'), ('PYTHONPATH', '/opt/ros/humble/lib/python3.10/site-packages:/opt/ros/humble/local/lib/python3.10/dist-packages:/home/jcnsyds/GridPro/lib:'), ('CONDA_PREFIX', '/home/jcnsyds/miniforge3/envs/gungnir'), ('COLCON', '1'), ('WSL2_GUI_APPS_ENABLED', '1'), ('HOSTTYPE', 'x86_64'), ('WSLENV', ''), ('CMAKE_PREFIX_PATH', '/opt/ros/humble')]), 'shell': False}
+[0.025836] (fanuc_msgs) JobProgress: {'identifier': 'fanuc_msgs', 'progress': 'cmake'}
+[0.026829] (fanuc_msgs) Command: {'cmd': ['/home/jcnsyds/miniforge3/envs/gungnir/bin/cmake', '/home/jcnsyds/sandbox/Gungnir/ws_fanuc/src/fanuc_driver/fanuc_msgs', '-DAMENT_CMAKE_SYMLINK_INSTALL=1', '-DCMAKE_INSTALL_PREFIX=/home/jcnsyds/sandbox/Gungnir/ws_fanuc/install/fanuc_msgs'], 'cwd': '/home/jcnsyds/sandbox/Gungnir/ws_fanuc/build/fanuc_msgs', 'env': OrderedDict([('LESSOPEN', '| /usr/bin/lesspipe %s'), ('CONDA_PROMPT_MODIFIER', '(gungnir)'), ('USER', 'jcnsyds'), ('PIP_CONSTRAINT', '/home/jcnsyds/sandbox/Gungnir/constraints.txt'), ('XDG_DATA_DIRS_CONDA_BACKUP', '/usr/local/share:/usr/share:/var/lib/snapd/desktop'), ('SHLVL', '1'), ('LD_LIBRARY_PATH', '/opt/ros/humble/opt/rviz_ogre_vendor/lib:/opt/ros/humble/lib/x86_64-linux-gnu:/opt/ros/humble/lib:/home/jcnsyds/GridPro/lib/linux64:'), ('HOME', '/home/jcnsyds'), ('CONDA_SHLVL', '2'), ('OLDPWD', '/home/jcnsyds/sandbox/Gungnir/ws_fanuc'), ('ROS_PYTHON_VERSION', '3'), ('DBUS_SESSION_BUS_ADDRESS', 'unix:path=/run/user/1000/bus'), ('_CE_M', ''), ('WSL_DISTRO_NAME', 'Ubuntu'), ('PYTHONNOUSERSITE', '1'), ('_CONDA_ROOT', '/home/jcnsyds/miniforge3'), ('WAYLAND_DISPLAY', 'wayland-0'), ('ROS_DISTRO', 'humble'), ('LOGNAME', 'jcnsyds'), ('NAME', 'Dell'), ('WSL_INTEROP', '/run/WSL/488_interop'), ('PULSE_SERVER', 'unix:/mnt/wslg/PulseServer'), ('_', '/home/jcnsyds/miniforge3/envs/gungnir/bin/python3'), ('ROS_VERSION', '2'), ('TERM', 'xterm-256color'), ('_CE_CONDA', ''), ('ROS_LOCALHOST_ONLY', '0'), ('PATH', '/opt/ros/humble/bin:/home/jcnsyds/.local/bin:/home/jcnsyds/.local/bin:/home/jcnsyds/GridPro/lc_mngr:/home/jcnsyds/GridPro/bin:/home/jcnsyds/miniforge3/envs/gungnir/bin:/home/jcnsyds/miniforge3/condabin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/usr/lib/wsl/lib:/mnt/c/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.3/bin/x64:/mnt/c/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.3/bin:/mnt/c/Program Files (x86)/NVIDIA Corporation/PhysX/Common:/mnt/c/SIMULIA/Commands:/mnt/c/Program Files/Microsoft MPI/Bin:/mnt/c/WINDOWS/system32:/mnt/c/WINDOWS:/mnt/c/WINDOWS/System32/Wbem:/mnt/c/WINDOWS/System32/WindowsPowerShell/v1.0:/mnt/c/WINDOWS/System32/OpenSSH:/mnt/c/Program Files/dotnet:/mnt/c/Program Files/Microsoft SQL Server/Client SDK/ODBC/170/Tools/Binn:/mnt/c/Program Files (x86)/Microsoft SQL Server/150/Tools/Binn:/mnt/c/Program Files/Microsoft SQL Server/150/Tools/Binn:/mnt/c/Program Files/Microsoft SQL Server/150/DTS/Binn:/mnt/c/Program Files (x86)/Windows Kits/8.1/Windows Performance Toolkit:/mnt/c/Program Files/PuTTY:/mnt/c/Program Files/NVIDIA Corporation/NVIDIA App/NvDLISR:/mnt/c/Program Files/PowerToys/DSCModules:/mnt/c/Program Files/NVIDIA Corporation/Nsight Compute 2026.2.1:/mnt/c/Program Files/WSL:/mnt/c/Program Files/usbipd-win:/mnt/c/Users/jcsny/AppData/Local/Microsoft/WindowsApps:/mnt/c/Users/jcsny/AppData/Local/Programs/Microsoft VS Code/bin:/mnt/c/Users/jcsny/AppData/Local/Programs/ClaudeScience:/mnt/c/Users/jcsny/AppData/Local/Programs/Microsoft VS Code/bin/copilot-shim:/snap/bin'), ('XDG_RUNTIME_DIR', '/run/user/1000'), ('MAMBA_ROOT_PREFIX', '/home/jcnsyds/miniforge3'), ('DISPLAY', ':0'), ('TF_FORCE_GPU_ALLOW_GROWTH', 'true'), ('LANG', 'C.UTF-8'), ('CONDA_PREFIX_1', '/home/jcnsyds/miniforge3'), ('LS_COLORS', 'rs=0:di=01;34:ln=01;36:mh=00:pi=40;33:so=01;35:do=01;35:bd=40;33;01:cd=40;33;01:or=40;31;01:mi=00:su=37;41:sg=30;43:ca=30;41:tw=30;42:ow=34;42:st=37;44:ex=01;32:*.tar=01;31:*.tgz=01;31:*.arc=01;31:*.arj=01;31:*.taz=01;31:*.lha=01;31:*.lz4=01;31:*.lzh=01;31:*.lzma=01;31:*.tlz=01;31:*.txz=01;31:*.tzo=01;31:*.t7z=01;31:*.zip=01;31:*.z=01;31:*.dz=01;31:*.gz=01;31:*.lrz=01;31:*.lz=01;31:*.lzo=01;31:*.xz=01;31:*.zst=01;31:*.tzst=01;31:*.bz2=01;31:*.bz=01;31:*.tbz=01;31:*.tbz2=01;31:*.tz=01;31:*.deb=01;31:*.rpm=01;31:*.jar=01;31:*.war=01;31:*.ear=01;31:*.sar=01;31:*.rar=01;31:*.alz=01;31:*.ace=01;31:*.zoo=01;31:*.cpio=01;31:*.7z=01;31:*.rz=01;31:*.cab=01;31:*.wim=01;31:*.swm=01;31:*.dwm=01;31:*.esd=01;31:*.jpg=01;35:*.jpeg=01;35:*.mjpg=01;35:*.mjpeg=01;35:*.gif=01;35:*.bmp=01;35:*.pbm=01;35:*.pgm=01;35:*.ppm=01;35:*.tga=01;35:*.xbm=01;35:*.xpm=01;35:*.tif=01;35:*.tiff=01;35:*.png=01;35:*.svg=01;35:*.svgz=01;35:*.mng=01;35:*.pcx=01;35:*.mov=01;35:*.mpg=01;35:*.mpeg=01;35:*.m2v=01;35:*.mkv=01;35:*.webm=01;35:*.webp=01;35:*.ogm=01;35:*.mp4=01;35:*.m4v=01;35:*.mp4v=01;35:*.vob=01;35:*.qt=01;35:*.nuv=01;35:*.wmv=01;35:*.asf=01;35:*.rm=01;35:*.rmvb=01;35:*.flc=01;35:*.avi=01;35:*.fli=01;35:*.flv=01;35:*.gl=01;35:*.dl=01;35:*.xcf=01;35:*.xwd=01;35:*.yuv=01;35:*.cgm=01;35:*.emf=01;35:*.ogv=01;35:*.ogx=01;35:*.aac=00;36:*.au=00;36:*.flac=00;36:*.m4a=00;36:*.mid=00;36:*.midi=00;36:*.mka=00;36:*.mp3=00;36:*.mpc=00;36:*.ogg=00;36:*.ra=00;36:*.wav=00;36:*.oga=00;36:*.opus=00;36:*.spx=00;36:*.xspf=00;36:'), ('XML_CATALOG_FILES', 'file:///home/jcnsyds/miniforge3/etc/xml/catalog file:///etc/xml/catalog file:///home/jcnsyds/miniforge3/etc/xml/catalog file:///etc/xml/catalog file:///home/jcnsyds/miniforge3/etc/xml/catalog file:///etc/xml/catalog'), ('AMENT_PREFIX_PATH', '/opt/ros/humble'), ('CONDA_PYTHON_EXE', '/home/jcnsyds/miniforge3/bin/python'), ('SHELL', '/bin/bash'), ('LESSCLOSE', '/usr/bin/lesspipe %s %s'), ('CONDA_DEFAULT_ENV', 'gungnir'), ('_CONDA_EXE', '/home/jcnsyds/miniforge3/bin/conda'), ('MAMBA_EXE', '/home/jcnsyds/miniforge3/bin/mamba'), ('GRIDPRO', '/home/jcnsyds/GridPro'), ('PWD', '/home/jcnsyds/sandbox/Gungnir/ws_fanuc/build/fanuc_msgs'), ('CONDA_EXE', '/home/jcnsyds/miniforge3/bin/conda'), ('XDG_DATA_DIRS', '/home/jcnsyds/miniforge3/share:/usr/local/share:/usr/share:/var/lib/snapd/desktop'), ('PYTHONPATH', '/opt/ros/humble/lib/python3.10/site-packages:/opt/ros/humble/local/lib/python3.10/dist-packages:/home/jcnsyds/GridPro/lib:'), ('CONDA_PREFIX', '/home/jcnsyds/miniforge3/envs/gungnir'), ('COLCON', '1'), ('WSL2_GUI_APPS_ENABLED', '1'), ('HOSTTYPE', 'x86_64'), ('WSLENV', ''), ('CMAKE_PREFIX_PATH', '/opt/ros/humble')]), 'shell': False}
+[0.027925] (rmi_msgs) JobProgress: {'identifier': 'rmi_msgs', 'progress': 'cmake'}
+[0.028757] (rmi_msgs) Command: {'cmd': ['/home/jcnsyds/miniforge3/envs/gungnir/bin/cmake', '/home/jcnsyds/sandbox/Gungnir/ws_fanuc/src/fanuc_driver/rmi_msgs', '-DAMENT_CMAKE_SYMLINK_INSTALL=1', '-DCMAKE_INSTALL_PREFIX=/home/jcnsyds/sandbox/Gungnir/ws_fanuc/install/rmi_msgs'], 'cwd': '/home/jcnsyds/sandbox/Gungnir/ws_fanuc/build/rmi_msgs', 'env': OrderedDict([('LESSOPEN', '| /usr/bin/lesspipe %s'), ('CONDA_PROMPT_MODIFIER', '(gungnir)'), ('USER', 'jcnsyds'), ('PIP_CONSTRAINT', '/home/jcnsyds/sandbox/Gungnir/constraints.txt'), ('XDG_DATA_DIRS_CONDA_BACKUP', '/usr/local/share:/usr/share:/var/lib/snapd/desktop'), ('SHLVL', '1'), ('LD_LIBRARY_PATH', '/opt/ros/humble/opt/rviz_ogre_vendor/lib:/opt/ros/humble/lib/x86_64-linux-gnu:/opt/ros/humble/lib:/home/jcnsyds/GridPro/lib/linux64:'), ('HOME', '/home/jcnsyds'), ('CONDA_SHLVL', '2'), ('OLDPWD', '/home/jcnsyds/sandbox/Gungnir/ws_fanuc'), ('ROS_PYTHON_VERSION', '3'), ('DBUS_SESSION_BUS_ADDRESS', 'unix:path=/run/user/1000/bus'), ('_CE_M', ''), ('WSL_DISTRO_NAME', 'Ubuntu'), ('PYTHONNOUSERSITE', '1'), ('_CONDA_ROOT', '/home/jcnsyds/miniforge3'), ('WAYLAND_DISPLAY', 'wayland-0'), ('ROS_DISTRO', 'humble'), ('LOGNAME', 'jcnsyds'), ('NAME', 'Dell'), ('WSL_INTEROP', '/run/WSL/488_interop'), ('PULSE_SERVER', 'unix:/mnt/wslg/PulseServer'), ('_', '/home/jcnsyds/miniforge3/envs/gungnir/bin/python3'), ('ROS_VERSION', '2'), ('TERM', 'xterm-256color'), ('_CE_CONDA', ''), ('ROS_LOCALHOST_ONLY', '0'), ('PATH', '/opt/ros/humble/bin:/home/jcnsyds/.local/bin:/home/jcnsyds/.local/bin:/home/jcnsyds/GridPro/lc_mngr:/home/jcnsyds/GridPro/bin:/home/jcnsyds/miniforge3/envs/gungnir/bin:/home/jcnsyds/miniforge3/condabin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/usr/lib/wsl/lib:/mnt/c/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.3/bin/x64:/mnt/c/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.3/bin:/mnt/c/Program Files (x86)/NVIDIA Corporation/PhysX/Common:/mnt/c/SIMULIA/Commands:/mnt/c/Program Files/Microsoft MPI/Bin:/mnt/c/WINDOWS/system32:/mnt/c/WINDOWS:/mnt/c/WINDOWS/System32/Wbem:/mnt/c/WINDOWS/System32/WindowsPowerShell/v1.0:/mnt/c/WINDOWS/System32/OpenSSH:/mnt/c/Program Files/dotnet:/mnt/c/Program Files/Microsoft SQL Server/Client SDK/ODBC/170/Tools/Binn:/mnt/c/Program Files (x86)/Microsoft SQL Server/150/Tools/Binn:/mnt/c/Program Files/Microsoft SQL Server/150/Tools/Binn:/mnt/c/Program Files/Microsoft SQL Server/150/DTS/Binn:/mnt/c/Program Files (x86)/Windows Kits/8.1/Windows Performance Toolkit:/mnt/c/Program Files/PuTTY:/mnt/c/Program Files/NVIDIA Corporation/NVIDIA App/NvDLISR:/mnt/c/Program Files/PowerToys/DSCModules:/mnt/c/Program Files/NVIDIA Corporation/Nsight Compute 2026.2.1:/mnt/c/Program Files/WSL:/mnt/c/Program Files/usbipd-win:/mnt/c/Users/jcsny/AppData/Local/Microsoft/WindowsApps:/mnt/c/Users/jcsny/AppData/Local/Programs/Microsoft VS Code/bin:/mnt/c/Users/jcsny/AppData/Local/Programs/ClaudeScience:/mnt/c/Users/jcsny/AppData/Local/Programs/Microsoft VS Code/bin/copilot-shim:/snap/bin'), ('XDG_RUNTIME_DIR', '/run/user/1000'), ('MAMBA_ROOT_PREFIX', '/home/jcnsyds/miniforge3'), ('DISPLAY', ':0'), ('TF_FORCE_GPU_ALLOW_GROWTH', 'true'), ('LANG', 'C.UTF-8'), ('CONDA_PREFIX_1', '/home/jcnsyds/miniforge3'), ('LS_COLORS', 'rs=0:di=01;34:ln=01;36:mh=00:pi=40;33:so=01;35:do=01;35:bd=40;33;01:cd=40;33;01:or=40;31;01:mi=00:su=37;41:sg=30;43:ca=30;41:tw=30;42:ow=34;42:st=37;44:ex=01;32:*.tar=01;31:*.tgz=01;31:*.arc=01;31:*.arj=01;31:*.taz=01;31:*.lha=01;31:*.lz4=01;31:*.lzh=01;31:*.lzma=01;31:*.tlz=01;31:*.txz=01;31:*.tzo=01;31:*.t7z=01;31:*.zip=01;31:*.z=01;31:*.dz=01;31:*.gz=01;31:*.lrz=01;31:*.lz=01;31:*.lzo=01;31:*.xz=01;31:*.zst=01;31:*.tzst=01;31:*.bz2=01;31:*.bz=01;31:*.tbz=01;31:*.tbz2=01;31:*.tz=01;31:*.deb=01;31:*.rpm=01;31:*.jar=01;31:*.war=01;31:*.ear=01;31:*.sar=01;31:*.rar=01;31:*.alz=01;31:*.ace=01;31:*.zoo=01;31:*.cpio=01;31:*.7z=01;31:*.rz=01;31:*.cab=01;31:*.wim=01;31:*.swm=01;31:*.dwm=01;31:*.esd=01;31:*.jpg=01;35:*.jpeg=01;35:*.mjpg=01;35:*.mjpeg=01;35:*.gif=01;35:*.bmp=01;35:*.pbm=01;35:*.pgm=01;35:*.ppm=01;35:*.tga=01;35:*.xbm=01;35:*.xpm=01;35:*.tif=01;35:*.tiff=01;35:*.png=01;35:*.svg=01;35:*.svgz=01;35:*.mng=01;35:*.pcx=01;35:*.mov=01;35:*.mpg=01;35:*.mpeg=01;35:*.m2v=01;35:*.mkv=01;35:*.webm=01;35:*.webp=01;35:*.ogm=01;35:*.mp4=01;35:*.m4v=01;35:*.mp4v=01;35:*.vob=01;35:*.qt=01;35:*.nuv=01;35:*.wmv=01;35:*.asf=01;35:*.rm=01;35:*.rmvb=01;35:*.flc=01;35:*.avi=01;35:*.fli=01;35:*.flv=01;35:*.gl=01;35:*.dl=01;35:*.xcf=01;35:*.xwd=01;35:*.yuv=01;35:*.cgm=01;35:*.emf=01;35:*.ogv=01;35:*.ogx=01;35:*.aac=00;36:*.au=00;36:*.flac=00;36:*.m4a=00;36:*.mid=00;36:*.midi=00;36:*.mka=00;36:*.mp3=00;36:*.mpc=00;36:*.ogg=00;36:*.ra=00;36:*.wav=00;36:*.oga=00;36:*.opus=00;36:*.spx=00;36:*.xspf=00;36:'), ('XML_CATALOG_FILES', 'file:///home/jcnsyds/miniforge3/etc/xml/catalog file:///etc/xml/catalog file:///home/jcnsyds/miniforge3/etc/xml/catalog file:///etc/xml/catalog file:///home/jcnsyds/miniforge3/etc/xml/catalog file:///etc/xml/catalog'), ('AMENT_PREFIX_PATH', '/opt/ros/humble'), ('CONDA_PYTHON_EXE', '/home/jcnsyds/miniforge3/bin/python'), ('SHELL', '/bin/bash'), ('LESSCLOSE', '/usr/bin/lesspipe %s %s'), ('CONDA_DEFAULT_ENV', 'gungnir'), ('_CONDA_EXE', '/home/jcnsyds/miniforge3/bin/conda'), ('MAMBA_EXE', '/home/jcnsyds/miniforge3/bin/mamba'), ('GRIDPRO', '/home/jcnsyds/GridPro'), ('PWD', '/home/jcnsyds/sandbox/Gungnir/ws_fanuc/build/rmi_msgs'), ('CONDA_EXE', '/home/jcnsyds/miniforge3/bin/conda'), ('XDG_DATA_DIRS', '/home/jcnsyds/miniforge3/share:/usr/local/share:/usr/share:/var/lib/snapd/desktop'), ('PYTHONPATH', '/opt/ros/humble/lib/python3.10/site-packages:/opt/ros/humble/local/lib/python3.10/dist-packages:/home/jcnsyds/GridPro/lib:'), ('CONDA_PREFIX', '/home/jcnsyds/miniforge3/envs/gungnir'), ('COLCON', '1'), ('WSL2_GUI_APPS_ENABLED', '1'), ('HOSTTYPE', 'x86_64'), ('WSLENV', ''), ('CMAKE_PREFIX_PATH', '/opt/ros/humble')]), 'shell': False}
+[0.029470] (fanuc_moveit_config) JobProgress: {'identifier': 'fanuc_moveit_config', 'progress': 'cmake'}
+[0.030686] (fanuc_moveit_config) Command: {'cmd': ['/home/jcnsyds/miniforge3/envs/gungnir/bin/cmake', '/home/jcnsyds/sandbox/Gungnir/ws_fanuc/src/fanuc_driver/fanuc_moveit_config', '-DAMENT_CMAKE_SYMLINK_INSTALL=1', '-DCMAKE_INSTALL_PREFIX=/home/jcnsyds/sandbox/Gungnir/ws_fanuc/install/fanuc_moveit_config'], 'cwd': '/home/jcnsyds/sandbox/Gungnir/ws_fanuc/build/fanuc_moveit_config', 'env': OrderedDict([('LESSOPEN', '| /usr/bin/lesspipe %s'), ('CONDA_PROMPT_MODIFIER', '(gungnir)'), ('USER', 'jcnsyds'), ('PIP_CONSTRAINT', '/home/jcnsyds/sandbox/Gungnir/constraints.txt'), ('XDG_DATA_DIRS_CONDA_BACKUP', '/usr/local/share:/usr/share:/var/lib/snapd/desktop'), ('SHLVL', '1'), ('LD_LIBRARY_PATH', '/opt/ros/humble/opt/rviz_ogre_vendor/lib:/opt/ros/humble/lib/x86_64-linux-gnu:/opt/ros/humble/lib:/home/jcnsyds/GridPro/lib/linux64:'), ('HOME', '/home/jcnsyds'), ('CONDA_SHLVL', '2'), ('OLDPWD', '/home/jcnsyds/sandbox/Gungnir/ws_fanuc'), ('ROS_PYTHON_VERSION', '3'), ('DBUS_SESSION_BUS_ADDRESS', 'unix:path=/run/user/1000/bus'), ('_CE_M', ''), ('WSL_DISTRO_NAME', 'Ubuntu'), ('PYTHONNOUSERSITE', '1'), ('_CONDA_ROOT', '/home/jcnsyds/miniforge3'), ('WAYLAND_DISPLAY', 'wayland-0'), ('ROS_DISTRO', 'humble'), ('LOGNAME', 'jcnsyds'), ('NAME', 'Dell'), ('WSL_INTEROP', '/run/WSL/488_interop'), ('PULSE_SERVER', 'unix:/mnt/wslg/PulseServer'), ('_', '/home/jcnsyds/miniforge3/envs/gungnir/bin/python3'), ('ROS_VERSION', '2'), ('TERM', 'xterm-256color'), ('_CE_CONDA', ''), ('ROS_LOCALHOST_ONLY', '0'), ('PATH', '/opt/ros/humble/bin:/home/jcnsyds/.local/bin:/home/jcnsyds/.local/bin:/home/jcnsyds/GridPro/lc_mngr:/home/jcnsyds/GridPro/bin:/home/jcnsyds/miniforge3/envs/gungnir/bin:/home/jcnsyds/miniforge3/condabin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/usr/lib/wsl/lib:/mnt/c/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.3/bin/x64:/mnt/c/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.3/bin:/mnt/c/Program Files (x86)/NVIDIA Corporation/PhysX/Common:/mnt/c/SIMULIA/Commands:/mnt/c/Program Files/Microsoft MPI/Bin:/mnt/c/WINDOWS/system32:/mnt/c/WINDOWS:/mnt/c/WINDOWS/System32/Wbem:/mnt/c/WINDOWS/System32/WindowsPowerShell/v1.0:/mnt/c/WINDOWS/System32/OpenSSH:/mnt/c/Program Files/dotnet:/mnt/c/Program Files/Microsoft SQL Server/Client SDK/ODBC/170/Tools/Binn:/mnt/c/Program Files (x86)/Microsoft SQL Server/150/Tools/Binn:/mnt/c/Program Files/Microsoft SQL Server/150/Tools/Binn:/mnt/c/Program Files/Microsoft SQL Server/150/DTS/Binn:/mnt/c/Program Files (x86)/Windows Kits/8.1/Windows Performance Toolkit:/mnt/c/Program Files/PuTTY:/mnt/c/Program Files/NVIDIA Corporation/NVIDIA App/NvDLISR:/mnt/c/Program Files/PowerToys/DSCModules:/mnt/c/Program Files/NVIDIA Corporation/Nsight Compute 2026.2.1:/mnt/c/Program Files/WSL:/mnt/c/Program Files/usbipd-win:/mnt/c/Users/jcsny/AppData/Local/Microsoft/WindowsApps:/mnt/c/Users/jcsny/AppData/Local/Programs/Microsoft VS Code/bin:/mnt/c/Users/jcsny/AppData/Local/Programs/ClaudeScience:/mnt/c/Users/jcsny/AppData/Local/Programs/Microsoft VS Code/bin/copilot-shim:/snap/bin'), ('XDG_RUNTIME_DIR', '/run/user/1000'), ('MAMBA_ROOT_PREFIX', '/home/jcnsyds/miniforge3'), ('DISPLAY', ':0'), ('TF_FORCE_GPU_ALLOW_GROWTH', 'true'), ('LANG', 'C.UTF-8'), ('CONDA_PREFIX_1', '/home/jcnsyds/miniforge3'), ('LS_COLORS', 'rs=0:di=01;34:ln=01;36:mh=00:pi=40;33:so=01;35:do=01;35:bd=40;33;01:cd=40;33;01:or=40;31;01:mi=00:su=37;41:sg=30;43:ca=30;41:tw=30;42:ow=34;42:st=37;44:ex=01;32:*.tar=01;31:*.tgz=01;31:*.arc=01;31:*.arj=01;31:*.taz=01;31:*.lha=01;31:*.lz4=01;31:*.lzh=01;31:*.lzma=01;31:*.tlz=01;31:*.txz=01;31:*.tzo=01;31:*.t7z=01;31:*.zip=01;31:*.z=01;31:*.dz=01;31:*.gz=01;31:*.lrz=01;31:*.lz=01;31:*.lzo=01;31:*.xz=01;31:*.zst=01;31:*.tzst=01;31:*.bz2=01;31:*.bz=01;31:*.tbz=01;31:*.tbz2=01;31:*.tz=01;31:*.deb=01;31:*.rpm=01;31:*.jar=01;31:*.war=01;31:*.ear=01;31:*.sar=01;31:*.rar=01;31:*.alz=01;31:*.ace=01;31:*.zoo=01;31:*.cpio=01;31:*.7z=01;31:*.rz=01;31:*.cab=01;31:*.wim=01;31:*.swm=01;31:*.dwm=01;31:*.esd=01;31:*.jpg=01;35:*.jpeg=01;35:*.mjpg=01;35:*.mjpeg=01;35:*.gif=01;35:*.bmp=01;35:*.pbm=01;35:*.pgm=01;35:*.ppm=01;35:*.tga=01;35:*.xbm=01;35:*.xpm=01;35:*.tif=01;35:*.tiff=01;35:*.png=01;35:*.svg=01;35:*.svgz=01;35:*.mng=01;35:*.pcx=01;35:*.mov=01;35:*.mpg=01;35:*.mpeg=01;35:*.m2v=01;35:*.mkv=01;35:*.webm=01;35:*.webp=01;35:*.ogm=01;35:*.mp4=01;35:*.m4v=01;35:*.mp4v=01;35:*.vob=01;35:*.qt=01;35:*.nuv=01;35:*.wmv=01;35:*.asf=01;35:*.rm=01;35:*.rmvb=01;35:*.flc=01;35:*.avi=01;35:*.fli=01;35:*.flv=01;35:*.gl=01;35:*.dl=01;35:*.xcf=01;35:*.xwd=01;35:*.yuv=01;35:*.cgm=01;35:*.emf=01;35:*.ogv=01;35:*.ogx=01;35:*.aac=00;36:*.au=00;36:*.flac=00;36:*.m4a=00;36:*.mid=00;36:*.midi=00;36:*.mka=00;36:*.mp3=00;36:*.mpc=00;36:*.ogg=00;36:*.ra=00;36:*.wav=00;36:*.oga=00;36:*.opus=00;36:*.spx=00;36:*.xspf=00;36:'), ('XML_CATALOG_FILES', 'file:///home/jcnsyds/miniforge3/etc/xml/catalog file:///etc/xml/catalog file:///home/jcnsyds/miniforge3/etc/xml/catalog file:///etc/xml/catalog file:///home/jcnsyds/miniforge3/etc/xml/catalog file:///etc/xml/catalog'), ('AMENT_PREFIX_PATH', '/opt/ros/humble'), ('CONDA_PYTHON_EXE', '/home/jcnsyds/miniforge3/bin/python'), ('SHELL', '/bin/bash'), ('LESSCLOSE', '/usr/bin/lesspipe %s %s'), ('CONDA_DEFAULT_ENV', 'gungnir'), ('_CONDA_EXE', '/home/jcnsyds/miniforge3/bin/conda'), ('MAMBA_EXE', '/home/jcnsyds/miniforge3/bin/mamba'), ('GRIDPRO', '/home/jcnsyds/GridPro'), ('PWD', '/home/jcnsyds/sandbox/Gungnir/ws_fanuc/build/fanuc_moveit_config'), ('CONDA_EXE', '/home/jcnsyds/miniforge3/bin/conda'), ('XDG_DATA_DIRS', '/home/jcnsyds/miniforge3/share:/usr/local/share:/usr/share:/var/lib/snapd/desktop'), ('PYTHONPATH', '/opt/ros/humble/lib/python3.10/site-packages:/opt/ros/humble/local/lib/python3.10/dist-packages:/home/jcnsyds/GridPro/lib:'), ('CONDA_PREFIX', '/home/jcnsyds/miniforge3/envs/gungnir'), ('COLCON', '1'), ('WSL2_GUI_APPS_ENABLED', '1'), ('HOSTTYPE', 'x86_64'), ('WSLENV', ''), ('CMAKE_PREFIX_PATH', '/opt/ros/humble')]), 'shell': False}
+[0.031478] (fanuc_dual_arm_example) JobProgress: {'identifier': 'fanuc_dual_arm_example', 'progress': 'cmake'}
+[0.032894] (fanuc_dual_arm_example) Command: {'cmd': ['/home/jcnsyds/miniforge3/envs/gungnir/bin/cmake', '/home/jcnsyds/sandbox/Gungnir/ws_fanuc/src/fanuc_driver/fanuc_examples/fanuc_dual_arm_example', '-DAMENT_CMAKE_SYMLINK_INSTALL=1', '-DCMAKE_INSTALL_PREFIX=/home/jcnsyds/sandbox/Gungnir/ws_fanuc/install/fanuc_dual_arm_example'], 'cwd': '/home/jcnsyds/sandbox/Gungnir/ws_fanuc/build/fanuc_dual_arm_example', 'env': OrderedDict([('LESSOPEN', '| /usr/bin/lesspipe %s'), ('CONDA_PROMPT_MODIFIER', '(gungnir)'), ('USER', 'jcnsyds'), ('PIP_CONSTRAINT', '/home/jcnsyds/sandbox/Gungnir/constraints.txt'), ('XDG_DATA_DIRS_CONDA_BACKUP', '/usr/local/share:/usr/share:/var/lib/snapd/desktop'), ('SHLVL', '1'), ('LD_LIBRARY_PATH', '/opt/ros/humble/opt/rviz_ogre_vendor/lib:/opt/ros/humble/lib/x86_64-linux-gnu:/opt/ros/humble/lib:/home/jcnsyds/GridPro/lib/linux64:'), ('HOME', '/home/jcnsyds'), ('CONDA_SHLVL', '2'), ('OLDPWD', '/home/jcnsyds/sandbox/Gungnir/ws_fanuc'), ('ROS_PYTHON_VERSION', '3'), ('DBUS_SESSION_BUS_ADDRESS', 'unix:path=/run/user/1000/bus'), ('_CE_M', ''), ('WSL_DISTRO_NAME', 'Ubuntu'), ('PYTHONNOUSERSITE', '1'), ('_CONDA_ROOT', '/home/jcnsyds/miniforge3'), ('WAYLAND_DISPLAY', 'wayland-0'), ('ROS_DISTRO', 'humble'), ('LOGNAME', 'jcnsyds'), ('NAME', 'Dell'), ('WSL_INTEROP', '/run/WSL/488_interop'), ('PULSE_SERVER', 'unix:/mnt/wslg/PulseServer'), ('_', '/home/jcnsyds/miniforge3/envs/gungnir/bin/python3'), ('ROS_VERSION', '2'), ('TERM', 'xterm-256color'), ('_CE_CONDA', ''), ('ROS_LOCALHOST_ONLY', '0'), ('PATH', '/opt/ros/humble/bin:/home/jcnsyds/.local/bin:/home/jcnsyds/.local/bin:/home/jcnsyds/GridPro/lc_mngr:/home/jcnsyds/GridPro/bin:/home/jcnsyds/miniforge3/envs/gungnir/bin:/home/jcnsyds/miniforge3/condabin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/usr/lib/wsl/lib:/mnt/c/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.3/bin/x64:/mnt/c/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.3/bin:/mnt/c/Program Files (x86)/NVIDIA Corporation/PhysX/Common:/mnt/c/SIMULIA/Commands:/mnt/c/Program Files/Microsoft MPI/Bin:/mnt/c/WINDOWS/system32:/mnt/c/WINDOWS:/mnt/c/WINDOWS/System32/Wbem:/mnt/c/WINDOWS/System32/WindowsPowerShell/v1.0:/mnt/c/WINDOWS/System32/OpenSSH:/mnt/c/Program Files/dotnet:/mnt/c/Program Files/Microsoft SQL Server/Client SDK/ODBC/170/Tools/Binn:/mnt/c/Program Files (x86)/Microsoft SQL Server/150/Tools/Binn:/mnt/c/Program Files/Microsoft SQL Server/150/Tools/Binn:/mnt/c/Program Files/Microsoft SQL Server/150/DTS/Binn:/mnt/c/Program Files (x86)/Windows Kits/8.1/Windows Performance Toolkit:/mnt/c/Program Files/PuTTY:/mnt/c/Program Files/NVIDIA Corporation/NVIDIA App/NvDLISR:/mnt/c/Program Files/PowerToys/DSCModules:/mnt/c/Program Files/NVIDIA Corporation/Nsight Compute 2026.2.1:/mnt/c/Program Files/WSL:/mnt/c/Program Files/usbipd-win:/mnt/c/Users/jcsny/AppData/Local/Microsoft/WindowsApps:/mnt/c/Users/jcsny/AppData/Local/Programs/Microsoft VS Code/bin:/mnt/c/Users/jcsny/AppData/Local/Programs/ClaudeScience:/mnt/c/Users/jcsny/AppData/Local/Programs/Microsoft VS Code/bin/copilot-shim:/snap/bin'), ('XDG_RUNTIME_DIR', '/run/user/1000'), ('MAMBA_ROOT_PREFIX', '/home/jcnsyds/miniforge3'), ('DISPLAY', ':0'), ('TF_FORCE_GPU_ALLOW_GROWTH', 'true'), ('LANG', 'C.UTF-8'), ('CONDA_PREFIX_1', '/home/jcnsyds/miniforge3'), ('LS_COLORS', 'rs=0:di=01;34:ln=01;36:mh=00:pi=40;33:so=01;35:do=01;35:bd=40;33;01:cd=40;33;01:or=40;31;01:mi=00:su=37;41:sg=30;43:ca=30;41:tw=30;42:ow=34;42:st=37;44:ex=01;32:*.tar=01;31:*.tgz=01;31:*.arc=01;31:*.arj=01;31:*.taz=01;31:*.lha=01;31:*.lz4=01;31:*.lzh=01;31:*.lzma=01;31:*.tlz=01;31:*.txz=01;31:*.tzo=01;31:*.t7z=01;31:*.zip=01;31:*.z=01;31:*.dz=01;31:*.gz=01;31:*.lrz=01;31:*.lz=01;31:*.lzo=01;31:*.xz=01;31:*.zst=01;31:*.tzst=01;31:*.bz2=01;31:*.bz=01;31:*.tbz=01;31:*.tbz2=01;31:*.tz=01;31:*.deb=01;31:*.rpm=01;31:*.jar=01;31:*.war=01;31:*.ear=01;31:*.sar=01;31:*.rar=01;31:*.alz=01;31:*.ace=01;31:*.zoo=01;31:*.cpio=01;31:*.7z=01;31:*.rz=01;31:*.cab=01;31:*.wim=01;31:*.swm=01;31:*.dwm=01;31:*.esd=01;31:*.jpg=01;35:*.jpeg=01;35:*.mjpg=01;35:*.mjpeg=01;35:*.gif=01;35:*.bmp=01;35:*.pbm=01;35:*.pgm=01;35:*.ppm=01;35:*.tga=01;35:*.xbm=01;35:*.xpm=01;35:*.tif=01;35:*.tiff=01;35:*.png=01;35:*.svg=01;35:*.svgz=01;35:*.mng=01;35:*.pcx=01;35:*.mov=01;35:*.mpg=01;35:*.mpeg=01;35:*.m2v=01;35:*.mkv=01;35:*.webm=01;35:*.webp=01;35:*.ogm=01;35:*.mp4=01;35:*.m4v=01;35:*.mp4v=01;35:*.vob=01;35:*.qt=01;35:*.nuv=01;35:*.wmv=01;35:*.asf=01;35:*.rm=01;35:*.rmvb=01;35:*.flc=01;35:*.avi=01;35:*.fli=01;35:*.flv=01;35:*.gl=01;35:*.dl=01;35:*.xcf=01;35:*.xwd=01;35:*.yuv=01;35:*.cgm=01;35:*.emf=01;35:*.ogv=01;35:*.ogx=01;35:*.aac=00;36:*.au=00;36:*.flac=00;36:*.m4a=00;36:*.mid=00;36:*.midi=00;36:*.mka=00;36:*.mp3=00;36:*.mpc=00;36:*.ogg=00;36:*.ra=00;36:*.wav=00;36:*.oga=00;36:*.opus=00;36:*.spx=00;36:*.xspf=00;36:'), ('XML_CATALOG_FILES', 'file:///home/jcnsyds/miniforge3/etc/xml/catalog file:///etc/xml/catalog file:///home/jcnsyds/miniforge3/etc/xml/catalog file:///etc/xml/catalog file:///home/jcnsyds/miniforge3/etc/xml/catalog file:///etc/xml/catalog'), ('AMENT_PREFIX_PATH', '/opt/ros/humble'), ('CONDA_PYTHON_EXE', '/home/jcnsyds/miniforge3/bin/python'), ('SHELL', '/bin/bash'), ('LESSCLOSE', '/usr/bin/lesspipe %s %s'), ('CONDA_DEFAULT_ENV', 'gungnir'), ('_CONDA_EXE', '/home/jcnsyds/miniforge3/bin/conda'), ('MAMBA_EXE', '/home/jcnsyds/miniforge3/bin/mamba'), ('GRIDPRO', '/home/jcnsyds/GridPro'), ('PWD', '/home/jcnsyds/sandbox/Gungnir/ws_fanuc/build/fanuc_dual_arm_example'), ('CONDA_EXE', '/home/jcnsyds/miniforge3/bin/conda'), ('XDG_DATA_DIRS', '/home/jcnsyds/miniforge3/share:/usr/local/share:/usr/share:/var/lib/snapd/desktop'), ('PYTHONPATH', '/opt/ros/humble/lib/python3.10/site-packages:/opt/ros/humble/local/lib/python3.10/dist-packages:/home/jcnsyds/GridPro/lib:'), ('CONDA_PREFIX', '/home/jcnsyds/miniforge3/envs/gungnir'), ('COLCON', '1'), ('WSL2_GUI_APPS_ENABLED', '1'), ('HOSTTYPE', 'x86_64'), ('WSLENV', ''), ('CMAKE_PREFIX_PATH', '/opt/ros/humble')]), 'shell': False}
+[0.038975] (slider_publisher) JobProgress: {'identifier': 'slider_publisher', 'progress': 'cmake'}
+[0.039019] (slider_publisher) Command: {'cmd': ['/home/jcnsyds/miniforge3/envs/gungnir/bin/cmake', '/home/jcnsyds/sandbox/Gungnir/ws_fanuc/src/fanuc_driver/slider_publisher', '-DAMENT_CMAKE_SYMLINK_INSTALL=1', '-DCMAKE_INSTALL_PREFIX=/home/jcnsyds/sandbox/Gungnir/ws_fanuc/install/slider_publisher'], 'cwd': '/home/jcnsyds/sandbox/Gungnir/ws_fanuc/build/slider_publisher', 'env': OrderedDict([('LESSOPEN', '| /usr/bin/lesspipe %s'), ('CONDA_PROMPT_MODIFIER', '(gungnir)'), ('USER', 'jcnsyds'), ('PIP_CONSTRAINT', '/home/jcnsyds/sandbox/Gungnir/constraints.txt'), ('XDG_DATA_DIRS_CONDA_BACKUP', '/usr/local/share:/usr/share:/var/lib/snapd/desktop'), ('SHLVL', '1'), ('LD_LIBRARY_PATH', '/opt/ros/humble/opt/rviz_ogre_vendor/lib:/opt/ros/humble/lib/x86_64-linux-gnu:/opt/ros/humble/lib:/home/jcnsyds/GridPro/lib/linux64:'), ('HOME', '/home/jcnsyds'), ('CONDA_SHLVL', '2'), ('OLDPWD', '/home/jcnsyds/sandbox/Gungnir/ws_fanuc'), ('ROS_PYTHON_VERSION', '3'), ('DBUS_SESSION_BUS_ADDRESS', 'unix:path=/run/user/1000/bus'), ('_CE_M', ''), ('WSL_DISTRO_NAME', 'Ubuntu'), ('PYTHONNOUSERSITE', '1'), ('_CONDA_ROOT', '/home/jcnsyds/miniforge3'), ('WAYLAND_DISPLAY', 'wayland-0'), ('ROS_DISTRO', 'humble'), ('LOGNAME', 'jcnsyds'), ('NAME', 'Dell'), ('WSL_INTEROP', '/run/WSL/488_interop'), ('PULSE_SERVER', 'unix:/mnt/wslg/PulseServer'), ('_', '/home/jcnsyds/miniforge3/envs/gungnir/bin/python3'), ('ROS_VERSION', '2'), ('TERM', 'xterm-256color'), ('_CE_CONDA', ''), ('ROS_LOCALHOST_ONLY', '0'), ('PATH', '/opt/ros/humble/bin:/home/jcnsyds/.local/bin:/home/jcnsyds/.local/bin:/home/jcnsyds/GridPro/lc_mngr:/home/jcnsyds/GridPro/bin:/home/jcnsyds/miniforge3/envs/gungnir/bin:/home/jcnsyds/miniforge3/condabin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/games:/usr/local/games:/usr/lib/wsl/lib:/mnt/c/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.3/bin/x64:/mnt/c/Program Files/NVIDIA GPU Computing Toolkit/CUDA/v13.3/bin:/mnt/c/Program Files (x86)/NVIDIA Corporation/PhysX/Common:/mnt/c/SIMULIA/Commands:/mnt/c/Program Files/Microsoft MPI/Bin:/mnt/c/WINDOWS/system32:/mnt/c/WINDOWS:/mnt/c/WINDOWS/System32/Wbem:/mnt/c/WINDOWS/System32/WindowsPowerShell/v1.0:/mnt/c/WINDOWS/System32/OpenSSH:/mnt/c/Program Files/dotnet:/mnt/c/Program Files/Microsoft SQL Server/Client SDK/ODBC/170/Tools/Binn:/mnt/c/Program Files (x86)/Microsoft SQL Server/150/Tools/Binn:/mnt/c/Program Files/Microsoft SQL Server/150/Tools/Binn:/mnt/c/Program Files/Microsoft SQL Server/150/DTS/Binn:/mnt/c/Program Files (x86)/Windows Kits/8.1/Windows Performance Toolkit:/mnt/c/Program Files/PuTTY:/mnt/c/Program Files/NVIDIA Corporation/NVIDIA App/NvDLISR:/mnt/c/Program Files/PowerToys/DSCModules:/mnt/c/Program Files/NVIDIA Corporation/Nsight Compute 2026.2.1:/mnt/c/Program Files/WSL:/mnt/c/Program Files/usbipd-win:/mnt/c/Users/jcsny/AppData/Local/Microsoft/WindowsApps:/mnt/c/Users/jcsny/AppData/Local/Programs/Microsoft VS Code/bin:/mnt/c/Users/jcsny/AppData/Local/Programs/ClaudeScience:/mnt/c/Users/jcsny/AppData/Local/Programs/Microsoft VS Code/bin/copilot-shim:/snap/bin'), ('XDG_RUNTIME_DIR', '/run/user/1000'), ('MAMBA_ROOT_PREFIX', '/home/jcnsyds/miniforge3'), ('DISPLAY', ':0'), ('TF_FORCE_GPU_ALLOW_GROWTH', 'true'), ('LANG', 'C.UTF-8'), ('CONDA_PREFIX_1', '/home/jcnsyds/miniforge3'), ('LS_COLORS', 'rs=0:di=01;34:ln=01;36:mh=00:pi=40;33:so=01;35:do=01;35:bd=40;33;01:cd=40;33;01:or=40;31;01:mi=00:su=37;41:sg=30;43:ca=30;41:tw=30;42:ow=34;42:st=37;44:ex=01;32:*.tar=01;31:*.tgz=01;31:*.arc=01;31:*.arj=01;31:*.taz=01;31:*.lha=01;31:*.lz4=01;31:*.lzh=01;31:*.lzma=01;31:*.tlz=01;31:*.txz=01;31:*.tzo=01;31:*.t7z=01;31:*.zip=01;31:*.z=01;31:*.dz=01;31:*.gz=01;31:*.lrz=01;31:*.lz=01;31:*.lzo=01;31:*.xz=01;31:*.zst=01;31:*.tzst=01;31:*.bz2=01;31:*.bz=01;31:*.tbz=01;31:*.tbz2=01;31:*.tz=01;31:*.deb=01;31:*.rpm=01;31:*.jar=01;31:*.war=01;31:*.ear=01;31:*.sar=01;31:*.rar=01;31:*.alz=01;31:*.ace=01;31:*.zoo=01;31:*.cpio=01;31:*.7z=01;31:*.rz=01;31:*.cab=01;31:*.wim=01;31:*.swm=01;31:*.dwm=01;31:*.esd=01;31:*.jpg=01;35:*.jpeg=01;35:*.mjpg=01;35:*.mjpeg=01;35:*.gif=01;35:*.bmp=01;35:*.pbm=01;35:*.pgm=01;35:*.ppm=01;35:*.tga=01;35:*.xbm=01;35:*.xpm=01;35:*.tif=01;35:*.tiff=01;35:*.png=01;35:*.svg=01;35:*.svgz=01;35:*.mng=01;35:*.pcx=01;35:*.mov=01;35:*.mpg=01;35:*.mpeg=01;35:*.m2v=01;35:*.mkv=01;35:*.webm=01;35:*.webp=01;35:*.ogm=01;35:*.mp4=01;35:*.m4v=01;35:*.mp4v=01;35:*.vob=01;35:*.qt=01;35:*.nuv=01;35:*.wmv=01;35:*.asf=01;35:*.rm=01;35:*.rmvb=01;35:*.flc=01;35:*.avi=01;35:*.fli=01;35:*.flv=01;35:*.gl=01;35:*.dl=01;35:*.xcf=01;35:*.xwd=01;35:*.yuv=01;35:*.cgm=01;35:*.emf=01;35:*.ogv=01;35:*.ogx=01;35:*.aac=00;36:*.au=00;36:*.flac=00;36:*.m4a=00;36:*.mid=00;36:*.midi=00;36:*.mka=00;36:*.mp3=00;36:*.mpc=00;36:*.ogg=00;36:*.ra=00;36:*.wav=00;36:*.oga=00;36:*.opus=00;36:*.spx=00;36:*.xspf=00;36:'), ('XML_CATALOG_FILES', 'file:///home/jcnsyds/miniforge3/etc/xml/catalog file:///etc/xml/catalog file:///home/jcnsyds/miniforge3/etc/xml/catalog file:///etc/xml/catalog file:///home/jcnsyds/miniforge3/etc/xml/catalog file:///etc/xml/catalog'), ('AMENT_PREFIX_PATH', '/opt/ros/humble'), ('CONDA_PYTHON_EXE', '/home/jcnsyds/miniforge3/bin/python'), ('SHELL', '/bin/bash'), ('LESSCLOSE', '/usr/bin/lesspipe %s %s'), ('CONDA_DEFAULT_ENV', 'gungnir'), ('_CONDA_EXE', '/home/jcnsyds/miniforge3/bin/conda'), ('MAMBA_EXE', '/home/jcnsyds/miniforge3/bin/mamba'), ('GRIDPRO', '/home/jcnsyds/GridPro'), ('PWD', '/home/jcnsyds/sandbox/Gungnir/ws_fanuc/build/slider_publisher'), ('CONDA_EXE', '/home/jcnsyds/miniforge3/bin/conda'), ('XDG_DATA_DIRS', '/home/jcnsyds/miniforge3/share:/usr/local/share:/usr/share:/var/lib/snapd/desktop'), ('PYTHONPATH', '/opt/ros/humble/lib/python3.10/site-packages:/opt/ros/humble/local/lib/python3.10/dist-packages:/home/jcnsyds/GridPro/lib:'), ('CONDA_PREFIX', '/home/jcnsyds/miniforge3/envs/gungnir'), ('COLCON', '1'), ('WSL2_GUI_APPS_ENABLED', '1'), ('HOSTTYPE', 'x86_64'), ('WSLENV', ''), ('CMAKE_PREFIX_PATH', '/opt/ros/humble')]), 'shell': False}
+[0.099551] (-) TimerEvent: {}
+[0.130163] (fanuc_msgs) StderrLine: {'line': b'\x1b[33mCMake Warning (deprecated) at CMakeLists.txt:6 (cmake_minimum_required):\n'}
+[0.130409] (fanuc_msgs) StderrLine: {'line': b'  Compatibility with CMake < 3.10 will be removed from a future version of\n'}
+[0.130465] (fanuc_msgs) StderrLine: {'line': b'  CMake.\n'}
+[0.130495] (fanuc_msgs) StderrLine: {'line': b'\n'}
+[0.130523] (fanuc_msgs) StderrLine: {'line': b'  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax\n'}
+[0.130618] (fanuc_msgs) StderrLine: {'line': b'  to tell CMake that the project requires at least <min> but has been updated\n'}
+[0.130754] (fanuc_msgs) StderrLine: {'line': b'  to work with policies introduced by <max> or earlier.\n'}
+[0.130791] (fanuc_msgs) StderrLine: {'line': b'This warning is for project developers.  Use -Wno-author or -Wno-deprecated\n'}
+[0.130817] (fanuc_msgs) StderrLine: {'line': b'to suppress it.\n'}
+[0.130843] (fanuc_msgs) StderrLine: {'line': b'\x1b[0m\n'}
+[0.130869] (rmi_msgs) StderrLine: {'line': b'\x1b[33mCMake Warning (deprecated) at CMakeLists.txt:6 (cmake_minimum_required):\n'}
+[0.130909] (rmi_msgs) StderrLine: {'line': b'  Compatibility with CMake < 3.10 will be removed from a future version of\n'}
+[0.130981] (rmi_msgs) StderrLine: {'line': b'  CMake.\n'}
+[0.131020] (rmi_msgs) StderrLine: {'line': b'\n'}
+[0.131050] (rmi_msgs) StderrLine: {'line': b'  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax\n'}
+[0.131078] (rmi_msgs) StderrLine: {'line': b'  to tell CMake that the project requires at least <min> but has been updated\n'}
+[0.131109] (rmi_msgs) StderrLine: {'line': b'  to work with policies introduced by <max> or earlier.\n'}
+[0.131137] (rmi_msgs) StderrLine: {'line': b'This warning is for project developers.  Use -Wno-author or -Wno-deprecated\n'}
+[0.131165] (rmi_msgs) StderrLine: {'line': b'to suppress it.\n'}
+[0.131189] (rmi_msgs) StderrLine: {'line': b'\x1b[0m\n'}
+[0.131214] (slider_publisher) StderrLine: {'line': b'\x1b[33mCMake Warning (deprecated) at CMakeLists.txt:6 (cmake_minimum_required):\n'}
+[0.131248] (slider_publisher) StderrLine: {'line': b'  Compatibility with CMake < 3.10 will be removed from a future version of\n'}
+[0.131273] (slider_publisher) StderrLine: {'line': b'  CMake.\n'}
+[0.131296] (slider_publisher) StderrLine: {'line': b'\n'}
+[0.131320] (slider_publisher) StderrLine: {'line': b'  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax\n'}
+[0.131345] (slider_publisher) StderrLine: {'line': b'  to tell CMake that the project requires at least <min> but has been updated\n'}
+[0.131368] (slider_publisher) StderrLine: {'line': b'  to work with policies introduced by <max> or earlier.\n'}
+[0.131393] (slider_publisher) StderrLine: {'line': b'This warning is for project developers.  Use -Wno-author or -Wno-deprecated\n'}
+[0.131417] (slider_publisher) StderrLine: {'line': b'to suppress it.\n'}
+[0.131441] (slider_publisher) StderrLine: {'line': b'\x1b[0m\n'}
+[0.131465] (fanuc_moveit_config) StderrLine: {'line': b'\x1b[33mCMake Warning (deprecated) at CMakeLists.txt:6 (cmake_minimum_required):\n'}
+[0.131499] (fanuc_moveit_config) StderrLine: {'line': b'  Compatibility with CMake < 3.10 will be removed from a future version of\n'}
+[0.131525] (fanuc_moveit_config) StderrLine: {'line': b'  CMake.\n'}
+[0.131549] (fanuc_moveit_config) StderrLine: {'line': b'\n'}
+[0.131573] (fanuc_moveit_config) StderrLine: {'line': b'  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax\n'}
+[0.131597] (fanuc_moveit_config) StderrLine: {'line': b'  to tell CMake that the project requires at least <min> but has been updated\n'}
+[0.131620] (fanuc_moveit_config) StderrLine: {'line': b'  to work with policies introduced by <max> or earlier.\n'}
+[0.131643] (fanuc_moveit_config) StderrLine: {'line': b'This warning is for project developers.  Use -Wno-author or -Wno-deprecated\n'}
+[0.131667] (fanuc_moveit_config) StderrLine: {'line': b'to suppress it.\n'}
+[0.131690] (fanuc_moveit_config) StderrLine: {'line': b'\x1b[0m\n'}
+[0.131714] (fanuc_dual_arm_example) StderrLine: {'line': b'\x1b[33mCMake Warning (deprecated) at CMakeLists.txt:6 (cmake_minimum_required):\n'}
+[0.131749] (fanuc_dual_arm_example) StderrLine: {'line': b'  Compatibility with CMake < 3.10 will be removed from a future version of\n'}
+[0.131774] (fanuc_dual_arm_example) StderrLine: {'line': b'  CMake.\n'}
+[0.131797] (fanuc_dual_arm_example) StderrLine: {'line': b'\n'}
+[0.131821] (fanuc_dual_arm_example) StderrLine: {'line': b'  Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax\n'}
+[0.131844] (fanuc_dual_arm_example) StderrLine: {'line': b'  to tell CMake that the project requires at least <min> but has been updated\n'}
+[0.131867] (fanuc_dual_arm_example) StderrLine: {'line': b'  to work with policies introduced by <max> or earlier.\n'}
+[0.131889] (fanuc_dual_arm_example) StderrLine: {'line': b'This warning is for project developers.  Use -Wno-author or -Wno-deprecated\n'}
+[0.131911] (fanuc_dual_arm_example) StderrLine: {'line': b'to suppress it.\n'}
+[0.131933] (fanuc_dual_arm_example) StderrLine: {'line': b'\x1b[0m\n'}
+[0.199665] (-) TimerEvent: {}
+[0.299997] (-) TimerEvent: {}
+[0.400366] (-) TimerEvent: {}
+[0.493681] (fanuc_dual_arm_example) StdoutLine: {'line': b'-- The C compiler identification is GNU 11.4.0\n'}
+[0.493834] (slider_publisher) StdoutLine: {'line': b'-- The C compiler identification is GNU 11.4.0\n'}
+[0.494018] (fanuc_moveit_config) StdoutLine: {'line': b'-- The C compiler identification is GNU 11.4.0\n'}
+[0.494099] (rmi_msgs) StdoutLine: {'line': b'-- The C compiler identification is GNU 11.4.0\n'}
+[0.494223] (fanuc_msgs) StdoutLine: {'line': b'-- The C compiler identification is GNU 11.4.0\n'}
+[0.500567] (-) TimerEvent: {}
+[0.519153] (fanuc_libs) StdoutLine: {'line': b'-- The CXX compiler identification is GNU 11.4.0\n'}
+[0.600634] (-) TimerEvent: {}
+[0.700913] (-) TimerEvent: {}
+[0.734128] (fanuc_libs) StdoutLine: {'line': b'-- Detecting CXX compiler ABI info\n'}
+[0.801003] (-) TimerEvent: {}
+[0.895353] (fanuc_libs) StdoutLine: {'line': b'-- Detecting CXX compiler ABI info - done\n'}
+[0.901091] (-) TimerEvent: {}
+[0.907423] (fanuc_libs) StdoutLine: {'line': b'-- Check for working CXX compiler: /usr/bin/c++ - skipped\n'}
+[0.907833] (fanuc_moveit_config) StdoutLine: {'line': b'-- The CXX compiler identification is GNU 11.4.0\n'}
+[0.908097] (slider_publisher) StdoutLine: {'line': b'-- The CXX compiler identification is GNU 11.4.0\n'}
+[0.908298] (fanuc_libs) StdoutLine: {'line': b'-- Detecting CXX compile features\n'}
+[0.909247] (fanuc_libs) StdoutLine: {'line': b'-- Detecting CXX compile features - done\n'}
+[1.001204] (-) TimerEvent: {}
+[1.007734] (rmi_msgs) StdoutLine: {'line': b'-- The CXX compiler identification is GNU 11.4.0\n'}
+[1.037741] (fanuc_dual_arm_example) StdoutLine: {'line': b'-- The CXX compiler identification is GNU 11.4.0\n'}
+[1.037940] (fanuc_msgs) StdoutLine: {'line': b'-- The CXX compiler identification is GNU 11.4.0\n'}
+[1.059250] (fanuc_libs) StdoutLine: {'line': b'-- Found Python3: /home/jcnsyds/miniforge3/envs/gungnir/bin/python3 (found version "3.10.22") found components: Interpreter\n'}
+[1.101283] (-) TimerEvent: {}
+[1.117503] (fanuc_libs) StdoutLine: {'line': b'-- Override CMake install command with custom implementation using symlinks instead of copying resources\n'}
+[1.169949] (fanuc_libs) StderrLine: {'line': b'Traceback (most recent call last):\n'}
+[1.170136] (fanuc_libs) StderrLine: {'line': b'  File "/opt/ros/humble/share/ament_cmake_core/cmake/core/package_xml_2_cmake.py", line 22, in <module>\n'}
+[1.170211] (fanuc_libs) StderrLine: {'line': b'    from catkin_pkg.package import parse_package_string\n'}
+[1.170276] (fanuc_libs) StderrLine: {'line': b"ModuleNotFoundError: No module named 'catkin_pkg'\n"}
+[1.172547] (fanuc_libs) StderrLine: {'line': b'\x1b[31mCMake Error at /opt/ros/humble/share/ament_cmake_core/cmake/core/ament_package_xml.cmake:95 (message):\n'}
+[1.172672] (fanuc_libs) StderrLine: {'line': b'  execute_process(/home/jcnsyds/miniforge3/envs/gungnir/bin/python3\n'}
+[1.172711] (fanuc_libs) StderrLine: {'line': b'  /opt/ros/humble/share/ament_cmake_core/cmake/core/package_xml_2_cmake.py\n'}
+[1.172747] (fanuc_libs) StderrLine: {'line': b'  /home/jcnsyds/sandbox/Gungnir/ws_fanuc/src/fanuc_driver/fanuc_libs/package.xml\n'}
+[1.172783] (fanuc_libs) StderrLine: {'line': b'  /home/jcnsyds/sandbox/Gungnir/ws_fanuc/build/fanuc_libs/ament_cmake_core/package.cmake)\n'}
+[1.172820] (fanuc_libs) StderrLine: {'line': b'  returned error code 1\n'}
+[1.172871] (fanuc_libs) StderrLine: {'line': b'Call Stack (most recent call first):\n'}
+[1.173033] (fanuc_libs) StderrLine: {'line': b'  /opt/ros/humble/share/ament_cmake_core/cmake/core/ament_package_xml.cmake:49 (_ament_package_xml)\n'}
+[1.173110] (fanuc_libs) StderrLine: {'line': b'  /opt/ros/humble/share/ament_cmake_core/cmake/core/ament_package.cmake:63 (ament_package_xml)\n'}
+[1.173164] (fanuc_libs) StderrLine: {'line': b'  CMakeLists.txt:13 (ament_package)\n'}
+[1.173253] (fanuc_libs) StderrLine: {'line': b'\n'}
+[1.173342] (fanuc_libs) StderrLine: {'line': b'\x1b[0m\n'}
+[1.173458] (fanuc_libs) StdoutLine: {'line': b'-- Configuring incomplete, errors occurred!\n'}
+[1.175402] (fanuc_libs) CommandEnded: {'returncode': 1}
+[1.201388] (-) TimerEvent: {}
+[1.213102] (slider_publisher) StdoutLine: {'line': b'-- Detecting C compiler ABI info\n'}
+[1.222634] (fanuc_moveit_config) StdoutLine: {'line': b'-- Detecting C compiler ABI info\n'}
+[1.246837] (fanuc_libs) JobEnded: {'identifier': 'fanuc_libs', 'rc': 1}
+[1.296103] (fanuc_dual_arm_example) StdoutLine: {'line': b'-- Detecting C compiler ABI info\n'}
+[1.301469] (-) TimerEvent: {}
+[1.306561] (fanuc_msgs) StdoutLine: {'line': b'-- Detecting C compiler ABI info\n'}
+[1.384296] (slider_publisher) StdoutLine: {'line': b'-- Detecting C compiler ABI info - done\n'}
+[1.388534] (fanuc_moveit_config) StdoutLine: {'line': b'-- Detecting C compiler ABI info - done\n'}
+[1.390609] (rmi_msgs) StdoutLine: {'line': b'-- Detecting C compiler ABI info\n'}
+[1.395439] (slider_publisher) StdoutLine: {'line': b'-- Check for working C compiler: /usr/bin/cc - skipped\n'}
+[1.395780] (slider_publisher) StdoutLine: {'line': b'-- Detecting C compile features\n'}
+[1.396138] (slider_publisher) StdoutLine: {'line': b'-- Detecting C compile features - done\n'}
+[1.399278] (fanuc_moveit_config) StdoutLine: {'line': b'-- Check for working C compiler: /usr/bin/cc - skipped\n'}
+[1.399648] (fanuc_moveit_config) StdoutLine: {'line': b'-- Detecting C compile features\n'}
+[1.400149] (fanuc_moveit_config) StdoutLine: {'line': b'-- Detecting C compile features - done\n'}
+[1.401541] (-) TimerEvent: {}
+[1.406829] (slider_publisher) StdoutLine: {'line': b'-- Detecting CXX compiler ABI info\n'}
+[1.411466] (fanuc_moveit_config) StdoutLine: {'line': b'-- Detecting CXX compiler ABI info\n'}
+[1.488894] (fanuc_dual_arm_example) StdoutLine: {'line': b'-- Detecting C compiler ABI info - done\n'}
+[1.499361] (fanuc_dual_arm_example) StdoutLine: {'line': b'-- Check for working C compiler: /usr/bin/cc - skipped\n'}
+[1.499628] (fanuc_dual_arm_example) StdoutLine: {'line': b'-- Detecting C compile features\n'}
+[1.499946] (fanuc_dual_arm_example) StdoutLine: {'line': b'-- Detecting C compile features - done\n'}
+[1.501676] (-) TimerEvent: {}
+[1.507141] (fanuc_msgs) StdoutLine: {'line': b'-- Detecting C compiler ABI info - done\n'}
+[1.508524] (fanuc_dual_arm_example) StdoutLine: {'line': b'-- Detecting CXX compiler ABI info\n'}
+[1.517755] (fanuc_msgs) StdoutLine: {'line': b'-- Check for working C compiler: /usr/bin/cc - skipped\n'}
+[1.518016] (fanuc_msgs) StdoutLine: {'line': b'-- Detecting C compile features\n'}
+[1.518304] (fanuc_msgs) StdoutLine: {'line': b'-- Detecting C compile features - done\n'}
+[1.526070] (fanuc_msgs) StdoutLine: {'line': b'-- Detecting CXX compiler ABI info\n'}
+[1.579283] (slider_publisher) StdoutLine: {'line': b'-- Detecting CXX compiler ABI info - done\n'}
+[1.579478] (fanuc_moveit_config) StdoutLine: {'line': b'-- Detecting CXX compiler ABI info - done\n'}
+[1.579637] (rmi_msgs) StdoutLine: {'line': b'-- Detecting C compiler ABI info - done\n'}
+[1.590227] (rmi_msgs) StdoutLine: {'line': b'-- Check for working C compiler: /usr/bin/cc - skipped\n'}
+[1.590469] (slider_publisher) StdoutLine: {'line': b'-- Check for working CXX compiler: /usr/bin/c++ - skipped\n'}
+[1.590576] (fanuc_moveit_config) StdoutLine: {'line': b'-- Check for working CXX compiler: /usr/bin/c++ - skipped\n'}
+[1.590786] (slider_publisher) StdoutLine: {'line': b'-- Detecting CXX compile features\n'}
+[1.590863] (rmi_msgs) StdoutLine: {'line': b'-- Detecting C compile features\n'}
+[1.591136] (fanuc_moveit_config) StdoutLine: {'line': b'-- Detecting CXX compile features\n'}
+[1.591384] (rmi_msgs) StdoutLine: {'line': b'-- Detecting C compile features - done\n'}
+[1.591433] (slider_publisher) StdoutLine: {'line': b'-- Detecting CXX compile features - done\n'}
+[1.591602] (fanuc_moveit_config) StdoutLine: {'line': b'-- Detecting CXX compile features - done\n'}
+[1.597645] (fanuc_moveit_config) StdoutLine: {'line': b'-- Found ament_cmake: 1.3.15 (/opt/ros/humble/share/ament_cmake/cmake)\n'}
+[1.597894] (slider_publisher) StdoutLine: {'line': b'-- Found ament_cmake: 1.3.15 (/opt/ros/humble/share/ament_cmake/cmake)\n'}
+[1.599871] (rmi_msgs) StdoutLine: {'line': b'-- Detecting CXX compiler ABI info\n'}
+[1.601746] (-) TimerEvent: {}
+[1.701921] (-) TimerEvent: {}
+[1.713944] (fanuc_moveit_config) StdoutLine: {'line': b'-- Found Python3: /home/jcnsyds/miniforge3/envs/gungnir/bin/python3 (found version "3.10.22") found components: Interpreter\n'}
+[1.714335] (slider_publisher) StdoutLine: {'line': b'-- Found Python3: /home/jcnsyds/miniforge3/envs/gungnir/bin/python3 (found version "3.10.22") found components: Interpreter\n'}
+[1.723210] (fanuc_dual_arm_example) StdoutLine: {'line': b'-- Detecting CXX compiler ABI info - done\n'}
+[1.733994] (fanuc_dual_arm_example) StdoutLine: {'line': b'-- Check for working CXX compiler: /usr/bin/c++ - skipped\n'}
+[1.734274] (fanuc_dual_arm_example) StdoutLine: {'line': b'-- Detecting CXX compile features\n'}
+[1.734772] (fanuc_dual_arm_example) StdoutLine: {'line': b'-- Detecting CXX compile features - done\n'}
+[1.740318] (fanuc_dual_arm_example) StdoutLine: {'line': b'-- Found ament_cmake: 1.3.15 (/opt/ros/humble/share/ament_cmake/cmake)\n'}
+[1.750456] (fanuc_msgs) StdoutLine: {'line': b'-- Detecting CXX compiler ABI info - done\n'}
+[1.756861] (slider_publisher) StdoutLine: {'line': b'-- Override CMake install command with custom implementation using symlinks instead of copying resources\n'}
+[1.757048] (fanuc_moveit_config) StdoutLine: {'line': b'-- Override CMake install command with custom implementation using symlinks instead of copying resources\n'}
+[1.763002] (fanuc_msgs) StdoutLine: {'line': b'-- Check for working CXX compiler: /usr/bin/c++ - skipped\n'}
+[1.763409] (fanuc_msgs) StdoutLine: {'line': b'-- Detecting CXX compile features\n'}
+[1.763762] (fanuc_msgs) StdoutLine: {'line': b'-- Detecting CXX compile features - done\n'}
+[1.769283] (fanuc_msgs) StdoutLine: {'line': b'-- Found ament_cmake: 1.3.15 (/opt/ros/humble/share/ament_cmake/cmake)\n'}
+[1.774741] (fanuc_moveit_config) StdoutLine: {'line': b'-- Found moveit_ros_control_interface: 2.5.10 (/opt/ros/humble/share/moveit_ros_control_interface/cmake)\n'}
+[1.775214] (fanuc_moveit_config) StderrLine: {'line': b'\x1b[33mCMake Warning (policy) at /opt/ros/humble/share/moveit_ros_control_interface/cmake/ConfigExtras.cmake:3 (find_package):\n'}
+[1.775325] (fanuc_moveit_config) StderrLine: {'line': b'  Policy CMP0167 is not set: The FindBoost module is removed.  Run "cmake\n'}
+[1.775363] (fanuc_moveit_config) StderrLine: {'line': b'  --help-policy CMP0167" for policy details.  Use the cmake_policy command to\n'}
+[1.775391] (fanuc_moveit_config) StderrLine: {'line': b'  set the policy and suppress this warning.\n'}
+[1.775419] (fanuc_moveit_config) StderrLine: {'line': b'Call Stack (most recent call first):\n'}
+[1.775445] (fanuc_moveit_config) StderrLine: {'line': b'  /opt/ros/humble/share/moveit_ros_control_interface/cmake/moveit_ros_control_interfaceConfig.cmake:41 (include)\n'}
+[1.775471] (fanuc_moveit_config) StderrLine: {'line': b'  CMakeLists.txt:12 (find_package)\n'}
+[1.775496] (fanuc_moveit_config) StderrLine: {'line': b'This warning is for project developers.  Use -Wno-author or -Wno-policy to\n'}
+[1.775519] (fanuc_moveit_config) StderrLine: {'line': b'suppress it.\n'}
+[1.775542] (fanuc_moveit_config) StderrLine: {'line': b'\x1b[0m\n'}
+[1.777084] (slider_publisher) StdoutLine: {'line': b'-- Found rclcpp: 16.0.23 (/opt/ros/humble/share/rclcpp/cmake)\n'}
+[1.802024] (-) TimerEvent: {}
+[1.807514] (rmi_msgs) StdoutLine: {'line': b'-- Detecting CXX compiler ABI info - done\n'}
+[1.819009] (rmi_msgs) StdoutLine: {'line': b'-- Check for working CXX compiler: /usr/bin/c++ - skipped\n'}
+[1.819315] (rmi_msgs) StdoutLine: {'line': b'-- Detecting CXX compile features\n'}
+[1.819729] (rmi_msgs) StdoutLine: {'line': b'-- Detecting CXX compile features - done\n'}
+[1.825365] (rmi_msgs) StdoutLine: {'line': b'-- Found ament_cmake: 1.3.15 (/opt/ros/humble/share/ament_cmake/cmake)\n'}
+[1.860187] (fanuc_dual_arm_example) StdoutLine: {'line': b'-- Found Python3: /home/jcnsyds/miniforge3/envs/gungnir/bin/python3 (found version "3.10.22") found components: Interpreter\n'}
+[1.884299] (fanuc_msgs) StdoutLine: {'line': b'-- Found Python3: /home/jcnsyds/miniforge3/envs/gungnir/bin/python3 (found version "3.10.22") found components: Interpreter\n'}
+[1.902132] (-) TimerEvent: {}
+[1.904590] (fanuc_dual_arm_example) StdoutLine: {'line': b'-- Override CMake install command with custom implementation using symlinks instead of copying resources\n'}
+[1.922670] (fanuc_dual_arm_example) StdoutLine: {'line': b'-- Found moveit_ros_control_interface: 2.5.10 (/opt/ros/humble/share/moveit_ros_control_interface/cmake)\n'}
+[1.922805] (fanuc_dual_arm_example) StderrLine: {'line': b'\x1b[33mCMake Warning (policy) at /opt/ros/humble/share/moveit_ros_control_interface/cmake/ConfigExtras.cmake:3 (find_package):\n'}
+[1.922851] (fanuc_dual_arm_example) StderrLine: {'line': b'  Policy CMP0167 is not set: The FindBoost module is removed.  Run "cmake\n'}
+[1.922880] (fanuc_dual_arm_example) StderrLine: {'line': b'  --help-policy CMP0167" for policy details.  Use the cmake_policy command to\n'}
+[1.923018] (fanuc_dual_arm_example) StderrLine: {'line': b'  set the policy and suppress this warning.\n'}
+[1.923060] (fanuc_dual_arm_example) StderrLine: {'line': b'Call Stack (most recent call first):\n'}
+[1.923090] (fanuc_dual_arm_example) StderrLine: {'line': b'  /opt/ros/humble/share/moveit_ros_control_interface/cmake/moveit_ros_control_interfaceConfig.cmake:41 (include)\n'}
+[1.923135] (fanuc_dual_arm_example) StderrLine: {'line': b'  CMakeLists.txt:12 (find_package)\n'}
+[1.923168] (fanuc_dual_arm_example) StderrLine: {'line': b'This warning is for project developers.  Use -Wno-author or -Wno-policy to\n'}
+[1.923200] (fanuc_dual_arm_example) StderrLine: {'line': b'suppress it.\n'}
+[1.923228] (fanuc_dual_arm_example) StderrLine: {'line': b'\x1b[0m\n'}
+[1.929341] (fanuc_msgs) StdoutLine: {'line': b'-- Override CMake install command with custom implementation using symlinks instead of copying resources\n'}
+[1.940939] (rmi_msgs) StdoutLine: {'line': b'-- Found Python3: /home/jcnsyds/miniforge3/envs/gungnir/bin/python3 (found version "3.10.22") found components: Interpreter\n'}
+[1.947590] (fanuc_msgs) StdoutLine: {'line': b'-- Found rosidl_default_generators: 1.2.1 (/opt/ros/humble/share/rosidl_default_generators/cmake)\n'}
+[1.953323] (fanuc_msgs) StdoutLine: {'line': b'-- Using all available rosidl_typesupport_c: rosidl_typesupport_fastrtps_c;rosidl_typesupport_introspection_c\n'}
+[1.963737] (fanuc_msgs) StdoutLine: {'line': b'-- Found rosidl_adapter: 3.1.10 (/opt/ros/humble/share/rosidl_adapter/cmake)\n'}
+[1.984450] (rmi_msgs) StdoutLine: {'line': b'-- Override CMake install command with custom implementation using symlinks instead of copying resources\n'}
+[1.999167] (fanuc_moveit_config) StdoutLine: {'line': b'-- Found Boost: /usr/lib/x86_64-linux-gnu/cmake/Boost-1.74.0/BoostConfig.cmake (found version "1.74.0") found components: system thread\n'}
+[2.002200] (-) TimerEvent: {}
+[2.003310] (rmi_msgs) StdoutLine: {'line': b'-- Found rosidl_default_generators: 1.2.1 (/opt/ros/humble/share/rosidl_default_generators/cmake)\n'}
+[2.005110] (rmi_msgs) StdoutLine: {'line': b'-- Using all available rosidl_typesupport_c: rosidl_typesupport_fastrtps_c;rosidl_typesupport_introspection_c\n'}
+[2.009460] (rmi_msgs) StdoutLine: {'line': b'-- Found rosidl_adapter: 3.1.10 (/opt/ros/humble/share/rosidl_adapter/cmake)\n'}
+[2.102290] (-) TimerEvent: {}
+[2.102512] (fanuc_dual_arm_example) StdoutLine: {'line': b'-- Found Boost: /usr/lib/x86_64-linux-gnu/cmake/Boost-1.74.0/BoostConfig.cmake (found version "1.74.0") found components: system thread\n'}
+[2.161653] (slider_publisher) StdoutLine: {'line': b'-- Found rosidl_generator_c: 3.1.10 (/opt/ros/humble/share/rosidl_generator_c/cmake)\n'}
+[2.165039] (slider_publisher) StdoutLine: {'line': b'-- Found rosidl_adapter: 3.1.10 (/opt/ros/humble/share/rosidl_adapter/cmake)\n'}
+[2.174274] (slider_publisher) StdoutLine: {'line': b'-- Found rosidl_generator_cpp: 3.1.10 (/opt/ros/humble/share/rosidl_generator_cpp/cmake)\n'}
+[2.185781] (fanuc_moveit_config) StdoutLine: {'line': b'-- Found rosidl_generator_c: 3.1.10 (/opt/ros/humble/share/rosidl_generator_c/cmake)\n'}
+[2.189478] (fanuc_moveit_config) StdoutLine: {'line': b'-- Found rosidl_adapter: 3.1.10 (/opt/ros/humble/share/rosidl_adapter/cmake)\n'}
+[2.193778] (slider_publisher) StdoutLine: {'line': b'-- Using all available rosidl_typesupport_c: rosidl_typesupport_fastrtps_c;rosidl_typesupport_introspection_c\n'}
+[2.196245] (fanuc_moveit_config) StdoutLine: {'line': b'-- Found rosidl_generator_cpp: 3.1.10 (/opt/ros/humble/share/rosidl_generator_cpp/cmake)\n'}
+[2.199043] (rmi_msgs) StdoutLine: {'line': b'-- Using all available rosidl_typesupport_cpp: rosidl_typesupport_fastrtps_cpp;rosidl_typesupport_introspection_cpp\n'}
+[2.199208] (fanuc_msgs) StdoutLine: {'line': b'-- Using all available rosidl_typesupport_cpp: rosidl_typesupport_fastrtps_cpp;rosidl_typesupport_introspection_cpp\n'}
+[2.202432] (-) TimerEvent: {}
+[2.206816] (fanuc_moveit_config) StdoutLine: {'line': b'-- Using all available rosidl_typesupport_c: rosidl_typesupport_fastrtps_c;rosidl_typesupport_introspection_c\n'}
+[2.208213] (slider_publisher) StdoutLine: {'line': b'-- Using all available rosidl_typesupport_cpp: rosidl_typesupport_fastrtps_cpp;rosidl_typesupport_introspection_cpp\n'}
+[2.220868] (fanuc_moveit_config) StdoutLine: {'line': b'-- Using all available rosidl_typesupport_cpp: rosidl_typesupport_fastrtps_cpp;rosidl_typesupport_introspection_cpp\n'}
+[2.271532] (slider_publisher) StdoutLine: {'line': b'-- Found rmw_implementation_cmake: 6.1.4 (/opt/ros/humble/share/rmw_implementation_cmake/cmake)\n'}
+[2.275435] (slider_publisher) StdoutLine: {'line': b'-- Found rmw_fastrtps_cpp: 6.2.11 (/opt/ros/humble/share/rmw_fastrtps_cpp/cmake)\n'}
+[2.301167] (fanuc_moveit_config) StdoutLine: {'line': b'-- Found rmw_implementation_cmake: 6.1.4 (/opt/ros/humble/share/rmw_implementation_cmake/cmake)\n'}
+[2.302541] (-) TimerEvent: {}
+[2.302906] (fanuc_moveit_config) StdoutLine: {'line': b'-- Found rmw_fastrtps_cpp: 6.2.11 (/opt/ros/humble/share/rmw_fastrtps_cpp/cmake)\n'}
+[2.402659] (-) TimerEvent: {}
+[2.500348] (rmi_msgs) StderrLine: {'line': b'Traceback (most recent call last):\n'}
+[2.500483] (rmi_msgs) StderrLine: {'line': b'  File "/opt/ros/humble/share/ament_cmake_core/cmake/core/package_xml_2_cmake.py", line 22, in <module>\n'}
+[2.500523] (rmi_msgs) StderrLine: {'line': b'    from catkin_pkg.package import parse_package_string\n'}
+[2.500553] (rmi_msgs) StderrLine: {'line': b"ModuleNotFoundError: No module named 'catkin_pkg'\n"}
+[2.502745] (-) TimerEvent: {}
+[2.503513] (rmi_msgs) StderrLine: {'line': b'\x1b[31mCMake Error at /opt/ros/humble/share/ament_cmake_core/cmake/core/ament_package_xml.cmake:95 (message):\n'}
+[2.503625] (rmi_msgs) StderrLine: {'line': b'  execute_process(/home/jcnsyds/miniforge3/envs/gungnir/bin/python3\n'}
+[2.503657] (rmi_msgs) StderrLine: {'line': b'  /opt/ros/humble/share/ament_cmake_core/cmake/core/package_xml_2_cmake.py\n'}
+[2.503684] (rmi_msgs) StderrLine: {'line': b'  /home/jcnsyds/sandbox/Gungnir/ws_fanuc/src/fanuc_driver/rmi_msgs/package.xml\n'}
+[2.503712] (rmi_msgs) StderrLine: {'line': b'  /home/jcnsyds/sandbox/Gungnir/ws_fanuc/build/rmi_msgs/ament_cmake_core/package.cmake)\n'}
+[2.503739] (rmi_msgs) StderrLine: {'line': b'  returned error code 1\n'}
+[2.503765] (rmi_msgs) StderrLine: {'line': b'Call Stack (most recent call first):\n'}
+[2.503790] (rmi_msgs) StderrLine: {'line': b'  /opt/ros/humble/share/ament_cmake_core/cmake/core/ament_package_xml.cmake:49 (_ament_package_xml)\n'}
+[2.503816] (rmi_msgs) StderrLine: {'line': b'  /opt/ros/humble/share/rosidl_cmake/cmake/rosidl_generate_interfaces.cmake:226 (ament_package_xml)\n'}
+[2.503839] (rmi_msgs) StderrLine: {'line': b'  CMakeLists.txt:37 (rosidl_generate_interfaces)\n'}
+[2.503862] (rmi_msgs) StderrLine: {'line': b'\n'}
+[2.503886] (rmi_msgs) StderrLine: {'line': b'\x1b[0m\n'}
+[2.503985] (rmi_msgs) StdoutLine: {'line': b'-- Configuring incomplete, errors occurred!\n'}
+[2.511015] (rmi_msgs) JobEnded: {'identifier': 'rmi_msgs', 'rc': 'SIGINT'}
+[2.511414] (fanuc_dual_arm_example) StdoutLine: {'line': b'-- Found rosidl_generator_c: 3.1.10 (/opt/ros/humble/share/rosidl_generator_c/cmake)\n'}
+[2.515371] (fanuc_dual_arm_example) StdoutLine: {'line': b'-- Found rosidl_adapter: 3.1.10 (/opt/ros/humble/share/rosidl_adapter/cmake)\n'}
+[2.522361] (fanuc_dual_arm_example) StdoutLine: {'line': b'-- Found rosidl_generator_cpp: 3.1.10 (/opt/ros/humble/share/rosidl_generator_cpp/cmake)\n'}
+[2.532282] (fanuc_dual_arm_example) StdoutLine: {'line': b'-- Using all available rosidl_typesupport_c: rosidl_typesupport_fastrtps_c;rosidl_typesupport_introspection_c\n'}
+[2.544888] (fanuc_dual_arm_example) StdoutLine: {'line': b'-- Using all available rosidl_typesupport_cpp: rosidl_typesupport_fastrtps_cpp;rosidl_typesupport_introspection_cpp\n'}
+[2.602822] (-) TimerEvent: {}
+[2.603911] (fanuc_dual_arm_example) StdoutLine: {'line': b'-- Found rmw_implementation_cmake: 6.1.4 (/opt/ros/humble/share/rmw_implementation_cmake/cmake)\n'}
+[2.605994] (fanuc_dual_arm_example) StdoutLine: {'line': b'-- Found rmw_fastrtps_cpp: 6.2.11 (/opt/ros/humble/share/rmw_fastrtps_cpp/cmake)\n'}
+[2.617091] (fanuc_msgs) StderrLine: {'line': b'Traceback (most recent call last):\n'}
+[2.617195] (fanuc_msgs) StderrLine: {'line': b'  File "/opt/ros/humble/share/ament_cmake_core/cmake/core/package_xml_2_cmake.py", line 22, in <module>\n'}
+[2.617228] (fanuc_msgs) StderrLine: {'line': b'    from catkin_pkg.package import parse_package_string\n'}
+[2.617255] (fanuc_msgs) StderrLine: {'line': b"ModuleNotFoundError: No module named 'catkin_pkg'\n"}
+[2.620254] (fanuc_msgs) StderrLine: {'line': b'\x1b[31mCMake Error at /opt/ros/humble/share/ament_cmake_core/cmake/core/ament_package_xml.cmake:95 (message):\n'}
+[2.620355] (fanuc_msgs) StderrLine: {'line': b'  execute_process(/home/jcnsyds/miniforge3/envs/gungnir/bin/python3\n'}
+[2.620418] (fanuc_msgs) StderrLine: {'line': b'  /opt/ros/humble/share/ament_cmake_core/cmake/core/package_xml_2_cmake.py\n'}
+[2.620495] (fanuc_msgs) StderrLine: {'line': b'  /home/jcnsyds/sandbox/Gungnir/ws_fanuc/src/fanuc_driver/fanuc_msgs/package.xml\n'}
+[2.620529] (fanuc_msgs) StderrLine: {'line': b'  /home/jcnsyds/sandbox/Gungnir/ws_fanuc/build/fanuc_msgs/ament_cmake_core/package.cmake)\n'}
+[2.620557] (fanuc_msgs) StderrLine: {'line': b'  returned error code 1\n'}
+[2.620583] (fanuc_msgs) StderrLine: {'line': b'Call Stack (most recent call first):\n'}
+[2.620607] (fanuc_msgs) StderrLine: {'line': b'  /opt/ros/humble/share/ament_cmake_core/cmake/core/ament_package_xml.cmake:49 (_ament_package_xml)\n'}
+[2.620630] (fanuc_msgs) StderrLine: {'line': b'  /opt/ros/humble/share/rosidl_cmake/cmake/rosidl_generate_interfaces.cmake:226 (ament_package_xml)\n'}
+[2.620656] (fanuc_msgs) StderrLine: {'line': b'  CMakeLists.txt:83 (rosidl_generate_interfaces)\n'}
+[2.620680] (fanuc_msgs) StderrLine: {'line': b'\n'}
+[2.620703] (fanuc_msgs) StderrLine: {'line': b'\x1b[0m\n'}
+[2.620727] (fanuc_msgs) StdoutLine: {'line': b'-- Configuring incomplete, errors occurred!\n'}
+[2.625655] (fanuc_msgs) JobEnded: {'identifier': 'fanuc_msgs', 'rc': 'SIGINT'}
+[2.702896] (-) TimerEvent: {}
+[2.803213] (-) TimerEvent: {}
+[2.903499] (-) TimerEvent: {}
+[3.003806] (-) TimerEvent: {}
+[3.104089] (-) TimerEvent: {}
+[3.177287] (slider_publisher) StdoutLine: {'line': b'-- Found OpenSSL: /usr/lib/x86_64-linux-gnu/libcrypto.so (found version "3.0.2")\n'}
+[3.177471] (fanuc_moveit_config) StdoutLine: {'line': b'-- Found OpenSSL: /usr/lib/x86_64-linux-gnu/libcrypto.so (found version "3.0.2")\n'}
+[3.204171] (-) TimerEvent: {}
+[3.304459] (-) TimerEvent: {}
+[3.404736] (-) TimerEvent: {}
+[3.505018] (-) TimerEvent: {}
+[3.605289] (-) TimerEvent: {}
+[3.705558] (-) TimerEvent: {}
+[3.805844] (-) TimerEvent: {}
+[3.906109] (-) TimerEvent: {}
+[4.006372] (-) TimerEvent: {}
+[4.106652] (-) TimerEvent: {}
+[4.206950] (-) TimerEvent: {}
+[4.307247] (-) TimerEvent: {}
+[4.407537] (-) TimerEvent: {}
+[4.438828] (fanuc_dual_arm_example) StdoutLine: {'line': b'-- Found OpenSSL: /usr/lib/x86_64-linux-gnu/libcrypto.so (found version "3.0.2")\n'}
+[4.507640] (-) TimerEvent: {}
+[4.607928] (-) TimerEvent: {}
+[4.708199] (-) TimerEvent: {}
+[4.808458] (-) TimerEvent: {}
+[4.908747] (-) TimerEvent: {}
+[4.930170] (slider_publisher) StdoutLine: {'line': b'-- Found FastRTPS: /opt/ros/humble/include\n'}
+[5.008842] (-) TimerEvent: {}
+[5.109094] (-) TimerEvent: {}
+[5.209376] (-) TimerEvent: {}
+[5.309646] (-) TimerEvent: {}
+[5.320904] (fanuc_moveit_config) StdoutLine: {'line': b'-- Found FastRTPS: /opt/ros/humble/include\n'}
+[5.409745] (-) TimerEvent: {}
+[5.510009] (-) TimerEvent: {}
+[5.610271] (-) TimerEvent: {}
+[5.710541] (-) TimerEvent: {}
+[5.810910] (-) TimerEvent: {}
+[5.911312] (-) TimerEvent: {}
+[6.011607] (-) TimerEvent: {}
+[6.111876] (-) TimerEvent: {}
+[6.212143] (-) TimerEvent: {}
+[6.312409] (-) TimerEvent: {}
+[6.412701] (-) TimerEvent: {}
+[6.512968] (-) TimerEvent: {}
+[6.613267] (-) TimerEvent: {}
+[6.713546] (-) TimerEvent: {}
+[6.813800] (-) TimerEvent: {}
+[6.917046] (-) TimerEvent: {}
+[6.973228] (fanuc_dual_arm_example) StdoutLine: {'line': b'-- Found FastRTPS: /opt/ros/humble/include\n'}
+[7.018466] (-) TimerEvent: {}
+[7.121868] (-) TimerEvent: {}
+[7.225281] (-) TimerEvent: {}
+[7.328648] (-) TimerEvent: {}
+[7.431999] (-) TimerEvent: {}
+[7.535315] (-) TimerEvent: {}
+[7.638627] (-) TimerEvent: {}
+[7.741933] (-) TimerEvent: {}
+[7.845075] (-) TimerEvent: {}
+[7.947861] (-) TimerEvent: {}
+[8.050723] (-) TimerEvent: {}
+[8.153625] (-) TimerEvent: {}
+[8.256564] (-) TimerEvent: {}
+[8.359596] (-) TimerEvent: {}
+[8.462429] (-) TimerEvent: {}
+[8.546825] (slider_publisher) StdoutLine: {'line': b"-- Using RMW implementation 'rmw_fastrtps_cpp' as default\n"}
+[8.559714] (slider_publisher) StdoutLine: {'line': b'-- Performing Test CMAKE_HAVE_LIBC_PTHREAD\n'}
+[8.562589] (-) TimerEvent: {}
+[8.662922] (-) TimerEvent: {}
+[8.690271] (slider_publisher) StdoutLine: {'line': b'-- Performing Test CMAKE_HAVE_LIBC_PTHREAD - Success\n'}
+[8.691306] (slider_publisher) StdoutLine: {'line': b'-- Found Threads: TRUE\n'}
+[8.763155] (-) TimerEvent: {}
+[8.770721] (slider_publisher) StdoutLine: {'line': b'-- Found sensor_msgs: 4.9.2 (/opt/ros/humble/share/sensor_msgs/cmake)\n'}
+[8.818079] (slider_publisher) StdoutLine: {'line': b'-- Found qt_gui: 2.2.5 (/opt/ros/humble/share/qt_gui/cmake)\n'}
+[8.819512] (slider_publisher) StdoutLine: {'line': b'-- Found qt_gui_cpp: 2.2.5 (/opt/ros/humble/share/qt_gui_cpp/cmake)\n'}
+[8.864115] (-) TimerEvent: {}
+[8.966477] (-) TimerEvent: {}
+[9.068916] (-) TimerEvent: {}
+[9.171335] (-) TimerEvent: {}
+[9.273709] (-) TimerEvent: {}
+[9.376178] (-) TimerEvent: {}
+[9.478583] (-) TimerEvent: {}
+[9.581052] (-) TimerEvent: {}
+[9.683476] (-) TimerEvent: {}
+[9.785771] (-) TimerEvent: {}
+[9.795200] (fanuc_moveit_config) StdoutLine: {'line': b"-- Using RMW implementation 'rmw_fastrtps_cpp' as default\n"}
+[9.801890] (fanuc_moveit_config) StdoutLine: {'line': b'-- Found Threads: TRUE\n'}
+[9.887355] (-) TimerEvent: {}
+[9.899916] (fanuc_moveit_config) StderrLine: {'line': b'\x1b[33mCMake Warning (policy) at /opt/ros/humble/share/moveit_core/cmake/ConfigExtras.cmake:3 (find_package):\n'}
+[9.900042] (fanuc_moveit_config) StderrLine: {'line': b'  Policy CMP0167 is not set: The FindBoost module is removed.  Run "cmake\n'}
+[9.900084] (fanuc_moveit_config) StderrLine: {'line': b'  --help-policy CMP0167" for policy details.  Use the cmake_policy command to\n'}
+[9.900131] (fanuc_moveit_config) StderrLine: {'line': b'  set the policy and suppress this warning.\n'}
+[9.900160] (fanuc_moveit_config) StderrLine: {'line': b'Call Stack (most recent call first):\n'}
+[9.900187] (fanuc_moveit_config) StderrLine: {'line': b'  /opt/ros/humble/share/moveit_core/cmake/moveit_coreConfig.cmake:41 (include)\n'}
+[9.900211] (fanuc_moveit_config) StderrLine: {'line': b'  /opt/ros/humble/share/moveit_ros_control_interface/cmake/ament_cmake_export_dependencies-extras.cmake:21 (find_package)\n'}
+[9.900240] (fanuc_moveit_config) StderrLine: {'line': b'  /opt/ros/humble/share/moveit_ros_control_interface/cmake/moveit_ros_control_interfaceConfig.cmake:41 (include)\n'}
+[9.900265] (fanuc_moveit_config) StderrLine: {'line': b'  CMakeLists.txt:12 (find_package)\n'}
+[9.900289] (fanuc_moveit_config) StderrLine: {'line': b'This warning is for project developers.  Use -Wno-author or -Wno-policy to\n'}
+[9.900313] (fanuc_moveit_config) StderrLine: {'line': b'suppress it.\n'}
+[9.900336] (fanuc_moveit_config) StderrLine: {'line': b'\x1b[0m\n'}
+[9.927421] (fanuc_moveit_config) StdoutLine: {'line': b'-- Found Boost: /usr/lib/x86_64-linux-gnu/cmake/Boost-1.74.0/BoostConfig.cmake (found version "1.74.0") found components: chrono date_time filesystem iostreams program_options regex serialization system thread\n'}
+[9.988447] (-) TimerEvent: {}
+[10.090433] (-) TimerEvent: {}
+[10.191934] (-) TimerEvent: {}
+[10.293948] (-) TimerEvent: {}
+[10.395994] (-) TimerEvent: {}
+[10.497999] (-) TimerEvent: {}
+[10.600046] (-) TimerEvent: {}
+[10.629452] (fanuc_dual_arm_example) StdoutLine: {'line': b"-- Using RMW implementation 'rmw_fastrtps_cpp' as default\n"}
+[10.636115] (fanuc_dual_arm_example) StdoutLine: {'line': b'-- Found Threads: TRUE\n'}
+[10.701238] (-) TimerEvent: {}
+[10.709330] (fanuc_dual_arm_example) StderrLine: {'line': b'\x1b[33mCMake Warning (policy) at /opt/ros/humble/share/moveit_core/cmake/ConfigExtras.cmake:3 (find_package):\n'}
+[10.709620] (fanuc_dual_arm_example) StderrLine: {'line': b'  Policy CMP0167 is not set: The FindBoost module is removed.  Run "cmake\n'}
+[10.709771] (fanuc_dual_arm_example) StderrLine: {'line': b'  --help-policy CMP0167" for policy details.  Use the cmake_policy command to\n'}
+[10.710011] (fanuc_dual_arm_example) StderrLine: {'line': b'  set the policy and suppress this warning.\n'}
+[10.710184] (fanuc_dual_arm_example) StderrLine: {'line': b'Call Stack (most recent call first):\n'}
+[10.710220] (fanuc_dual_arm_example) StderrLine: {'line': b'  /opt/ros/humble/share/moveit_core/cmake/moveit_coreConfig.cmake:41 (include)\n'}
+[10.710248] (fanuc_dual_arm_example) StderrLine: {'line': b'  /opt/ros/humble/share/moveit_ros_control_interface/cmake/ament_cmake_export_dependencies-extras.cmake:21 (find_package)\n'}
+[10.710274] (fanuc_dual_arm_example) StderrLine: {'line': b'  /opt/ros/humble/share/moveit_ros_control_interface/cmake/moveit_ros_control_interfaceConfig.cmake:41 (include)\n'}
+[10.710299] (fanuc_dual_arm_example) StderrLine: {'line': b'  CMakeLists.txt:12 (find_package)\n'}
+[10.710323] (fanuc_dual_arm_example) StderrLine: {'line': b'This warning is for project developers.  Use -Wno-author or -Wno-policy to\n'}
+[10.710349] (fanuc_dual_arm_example) StderrLine: {'line': b'suppress it.\n'}
+[10.710374] (fanuc_dual_arm_example) StderrLine: {'line': b'\x1b[0m\n'}
+[10.725086] (fanuc_dual_arm_example) StdoutLine: {'line': b'-- Found Boost: /usr/lib/x86_64-linux-gnu/cmake/Boost-1.74.0/BoostConfig.cmake (found version "1.74.0") found components: chrono date_time filesystem iostreams program_options regex serialization system thread\n'}
+[10.802610] (-) TimerEvent: {}
+[10.904225] (-) TimerEvent: {}
+[11.005928] (-) TimerEvent: {}
+[11.107624] (-) TimerEvent: {}
+[11.189923] (slider_publisher) StderrLine: {'line': b'Traceback (most recent call last):\n'}
+[11.190073] (slider_publisher) StderrLine: {'line': b'  File "/opt/ros/humble/share/ament_cmake_core/cmake/core/package_xml_2_cmake.py", line 22, in <module>\n'}
+[11.190108] (slider_publisher) StderrLine: {'line': b'    from catkin_pkg.package import parse_package_string\n'}
+[11.190135] (slider_publisher) StderrLine: {'line': b"ModuleNotFoundError: No module named 'catkin_pkg'\n"}
+[11.192678] (slider_publisher) StderrLine: {'line': b'\x1b[31mCMake Error at /opt/ros/humble/share/ament_cmake_core/cmake/core/ament_package_xml.cmake:95 (message):\n'}
+[11.192780] (slider_publisher) StderrLine: {'line': b'  execute_process(/home/jcnsyds/miniforge3/envs/gungnir/bin/python3\n'}
+[11.192813] (slider_publisher) StderrLine: {'line': b'  /opt/ros/humble/share/ament_cmake_core/cmake/core/package_xml_2_cmake.py\n'}
+[11.192899] (slider_publisher) StderrLine: {'line': b'  /home/jcnsyds/sandbox/Gungnir/ws_fanuc/src/fanuc_driver/slider_publisher/package.xml\n'}
+[11.192989] (slider_publisher) StderrLine: {'line': b'  /home/jcnsyds/sandbox/Gungnir/ws_fanuc/build/slider_publisher/ament_cmake_core/package.cmake)\n'}
+[11.193077] (slider_publisher) StderrLine: {'line': b'  returned error code 1\n'}
+[11.193167] (slider_publisher) StderrLine: {'line': b'Call Stack (most recent call first):\n'}
+[11.193318] (slider_publisher) StderrLine: {'line': b'  /opt/ros/humble/share/ament_cmake_core/cmake/core/ament_package_xml.cmake:49 (_ament_package_xml)\n'}
+[11.193402] (slider_publisher) StderrLine: {'line': b'  /opt/ros/humble/share/ament_cmake_core/cmake/core/ament_package.cmake:63 (ament_package_xml)\n'}
+[11.193434] (slider_publisher) StderrLine: {'line': b'  CMakeLists.txt:39 (ament_package)\n'}
+[11.193469] (slider_publisher) StderrLine: {'line': b'\n'}
+[11.193495] (slider_publisher) StderrLine: {'line': b'\x1b[0m\n'}
+[11.193520] (slider_publisher) StdoutLine: {'line': b'-- Configuring incomplete, errors occurred!\n'}
+[11.201539] (slider_publisher) JobEnded: {'identifier': 'slider_publisher', 'rc': 'SIGINT'}
+[11.207770] (-) TimerEvent: {}
+[11.309405] (-) TimerEvent: {}
+[11.411120] (-) TimerEvent: {}
+[11.512780] (-) TimerEvent: {}
+[11.614455] (-) TimerEvent: {}
+[11.716172] (-) TimerEvent: {}
+[11.817660] (-) TimerEvent: {}
+[11.919084] (-) TimerEvent: {}
+[12.020447] (-) TimerEvent: {}
+[12.121845] (-) TimerEvent: {}
+[12.223270] (-) TimerEvent: {}
+[12.324644] (-) TimerEvent: {}
+[12.426027] (-) TimerEvent: {}
+[12.527439] (-) TimerEvent: {}
+[12.628810] (-) TimerEvent: {}
+[12.730205] (-) TimerEvent: {}
+[12.831449] (-) TimerEvent: {}
+[12.932547] (-) TimerEvent: {}
+[12.933440] (fanuc_moveit_config) StdoutLine: {'line': b'-- Found tcb_span: 1.3.2 (/opt/ros/humble/share/tcb_span/cmake)\n'}
+[12.940383] (fanuc_moveit_config) StdoutLine: {'line': b'-- Found rclcpp_lifecycle: 16.0.23 (/opt/ros/humble/share/rclcpp_lifecycle/cmake)\n'}
+[12.953041] (fanuc_moveit_config) StdoutLine: {'line': b'-- Found parameter_traits: 0.7.7 (/opt/ros/humble/share/parameter_traits/cmake)\n'}
+[13.033322] (-) TimerEvent: {}
+[13.134456] (-) TimerEvent: {}
+[13.235636] (-) TimerEvent: {}
+[13.336790] (-) TimerEvent: {}
+[13.437924] (-) TimerEvent: {}
+[13.539083] (-) TimerEvent: {}
+[13.640224] (-) TimerEvent: {}
+[13.741353] (-) TimerEvent: {}
+[13.797111] (fanuc_dual_arm_example) StdoutLine: {'line': b'-- Found tcb_span: 1.3.2 (/opt/ros/humble/share/tcb_span/cmake)\n'}
+[13.800570] (fanuc_dual_arm_example) StdoutLine: {'line': b'-- Found rclcpp_lifecycle: 16.0.23 (/opt/ros/humble/share/rclcpp_lifecycle/cmake)\n'}
+[13.808459] (fanuc_dual_arm_example) StdoutLine: {'line': b'-- Found parameter_traits: 0.7.7 (/opt/ros/humble/share/parameter_traits/cmake)\n'}
+[13.841650] (-) TimerEvent: {}
+[13.942540] (-) TimerEvent: {}
+[14.043460] (-) TimerEvent: {}
+[14.143836] (-) TimerEvent: {}
+[14.244732] (-) TimerEvent: {}
+[14.345692] (-) TimerEvent: {}
+[14.446612] (-) TimerEvent: {}
+[14.547545] (-) TimerEvent: {}
+[14.648458] (-) TimerEvent: {}
+[14.749366] (-) TimerEvent: {}
+[14.850164] (-) TimerEvent: {}
+[14.950874] (-) TimerEvent: {}
+[15.051626] (-) TimerEvent: {}
+[15.152334] (-) TimerEvent: {}
+[15.206162] (fanuc_moveit_config) StdoutLine: {'line': b'-- library: /usr/lib/x86_64-linux-gnu/libcurl.so\n'}
+[15.252637] (-) TimerEvent: {}
+[15.353341] (-) TimerEvent: {}
+[15.414617] (fanuc_moveit_config) StdoutLine: {'line': b'-- Found Eigen3: TRUE (found version "3.4.0")\n'}
+[15.414748] (fanuc_moveit_config) StdoutLine: {'line': b'-- Ensuring Eigen3 include directory is part of orocos-kdl CMake target\n'}
+[15.453635] (-) TimerEvent: {}
+[15.554331] (-) TimerEvent: {}
+[15.655171] (-) TimerEvent: {}
+[15.755872] (-) TimerEvent: {}
+[15.856611] (-) TimerEvent: {}
+[15.957211] (-) TimerEvent: {}
+[16.057664] (-) TimerEvent: {}
+[16.158302] (-) TimerEvent: {}
+[16.258856] (-) TimerEvent: {}
+[16.300438] (fanuc_dual_arm_example) StdoutLine: {'line': b'-- library: /usr/lib/x86_64-linux-gnu/libcurl.so\n'}
+[16.359111] (-) TimerEvent: {}
+[16.459630] (-) TimerEvent: {}
+[16.493453] (fanuc_dual_arm_example) StdoutLine: {'line': b'-- Found Eigen3: TRUE (found version "3.4.0")\n'}
+[16.493635] (fanuc_dual_arm_example) StdoutLine: {'line': b'-- Ensuring Eigen3 include directory is part of orocos-kdl CMake target\n'}
+[16.559912] (-) TimerEvent: {}
+[16.660435] (-) TimerEvent: {}
+[16.760989] (-) TimerEvent: {}
+[16.861427] (-) TimerEvent: {}
+[16.961816] (-) TimerEvent: {}
+[17.062368] (-) TimerEvent: {}
+[17.162826] (-) TimerEvent: {}
+[17.263263] (-) TimerEvent: {}
+[17.363668] (-) TimerEvent: {}
+[17.464068] (-) TimerEvent: {}
+[17.564453] (-) TimerEvent: {}
+[17.664847] (-) TimerEvent: {}
+[17.765242] (-) TimerEvent: {}
+[17.865534] (-) TimerEvent: {}
+[17.965891] (-) TimerEvent: {}
+[18.037613] (fanuc_moveit_config) StderrLine: {'line': b'\x1b[33mCMake Warning (policy) at /opt/ros/humble/share/moveit_simple_controller_manager/cmake/ConfigExtras.cmake:3 (find_package):\n'}
+[18.037749] (fanuc_moveit_config) StderrLine: {'line': b'  Policy CMP0167 is not set: The FindBoost module is removed.  Run "cmake\n'}
+[18.037786] (fanuc_moveit_config) StderrLine: {'line': b'  --help-policy CMP0167" for policy details.  Use the cmake_policy command to\n'}
+[18.037816] (fanuc_moveit_config) StderrLine: {'line': b'  set the policy and suppress this warning.\n'}
+[18.037844] (fanuc_moveit_config) StderrLine: {'line': b'Call Stack (most recent call first):\n'}
+[18.037871] (fanuc_moveit_config) StderrLine: {'line': b'  /opt/ros/humble/share/moveit_simple_controller_manager/cmake/moveit_simple_controller_managerConfig.cmake:41 (include)\n'}
+[18.037894] (fanuc_moveit_config) StderrLine: {'line': b'  /opt/ros/humble/share/moveit_ros_control_interface/cmake/ament_cmake_export_dependencies-extras.cmake:21 (find_package)\n'}
+[18.037918] (fanuc_moveit_config) StderrLine: {'line': b'  /opt/ros/humble/share/moveit_ros_control_interface/cmake/moveit_ros_control_interfaceConfig.cmake:41 (include)\n'}
+[18.037942] (fanuc_moveit_config) StderrLine: {'line': b'  CMakeLists.txt:12 (find_package)\n'}
+[18.037965] (fanuc_moveit_config) StderrLine: {'line': b'This warning is for project developers.  Use -Wno-author or -Wno-policy to\n'}
+[18.037988] (fanuc_moveit_config) StderrLine: {'line': b'suppress it.\n'}
+[18.038012] (fanuc_moveit_config) StderrLine: {'line': b'\x1b[0m\n'}
+[18.040556] (fanuc_moveit_config) StdoutLine: {'line': b'-- Found Boost: /usr/lib/x86_64-linux-gnu/cmake/Boost-1.74.0/BoostConfig.cmake (found version "1.74.0") found components: thread\n'}
+[18.065973] (-) TimerEvent: {}
+[18.102643] (fanuc_moveit_config) StderrLine: {'line': b'Traceback (most recent call last):\n'}
+[18.102771] (fanuc_moveit_config) StderrLine: {'line': b'  File "/opt/ros/humble/share/ament_cmake_core/cmake/core/package_xml_2_cmake.py", line 22, in <module>\n'}
+[18.102806] (fanuc_moveit_config) StderrLine: {'line': b'    from catkin_pkg.package import parse_package_string\n'}
+[18.102839] (fanuc_moveit_config) StderrLine: {'line': b"ModuleNotFoundError: No module named 'catkin_pkg'\n"}
+[18.105278] (fanuc_moveit_config) StderrLine: {'line': b'\x1b[31mCMake Error at /opt/ros/humble/share/ament_cmake_core/cmake/core/ament_package_xml.cmake:95 (message):\n'}
+[18.105391] (fanuc_moveit_config) StderrLine: {'line': b'  execute_process(/home/jcnsyds/miniforge3/envs/gungnir/bin/python3\n'}
+[18.105429] (fanuc_moveit_config) StderrLine: {'line': b'  /opt/ros/humble/share/ament_cmake_core/cmake/core/package_xml_2_cmake.py\n'}
+[18.105457] (fanuc_moveit_config) StderrLine: {'line': b'  /home/jcnsyds/sandbox/Gungnir/ws_fanuc/src/fanuc_driver/fanuc_moveit_config/package.xml\n'}
+[18.105483] (fanuc_moveit_config) StderrLine: {'line': b'  /home/jcnsyds/sandbox/Gungnir/ws_fanuc/build/fanuc_moveit_config/ament_cmake_core/package.cmake)\n'}
+[18.105546] (fanuc_moveit_config) StderrLine: {'line': b'  returned error code 1\n'}
+[18.105624] (fanuc_moveit_config) StderrLine: {'line': b'Call Stack (most recent call first):\n'}
+[18.105671] (fanuc_moveit_config) StderrLine: {'line': b'  /opt/ros/humble/share/ament_cmake_core/cmake/core/ament_package_xml.cmake:49 (_ament_package_xml)\n'}
+[18.105739] (fanuc_moveit_config) StderrLine: {'line': b'  /opt/ros/humble/share/ament_cmake_core/cmake/core/ament_package.cmake:63 (ament_package_xml)\n'}
+[18.105809] (fanuc_moveit_config) StderrLine: {'line': b'  CMakeLists.txt:36 (ament_package)\n'}
+[18.105907] (fanuc_moveit_config) StderrLine: {'line': b'\n'}
+[18.105992] (fanuc_moveit_config) StderrLine: {'line': b'\x1b[0m\n'}
+[18.106145] (fanuc_moveit_config) StdoutLine: {'line': b'-- Configuring incomplete, errors occurred!\n'}
+[18.116350] (fanuc_moveit_config) JobEnded: {'identifier': 'fanuc_moveit_config', 'rc': 'SIGINT'}
+[18.166086] (-) TimerEvent: {}
+[18.266328] (-) TimerEvent: {}
+[18.366587] (-) TimerEvent: {}
+[18.466839] (-) TimerEvent: {}
+[18.567168] (-) TimerEvent: {}
+[18.667564] (-) TimerEvent: {}
+[18.767851] (-) TimerEvent: {}
+[18.825506] (fanuc_dual_arm_example) StderrLine: {'line': b'\x1b[33mCMake Warning (policy) at /opt/ros/humble/share/moveit_simple_controller_manager/cmake/ConfigExtras.cmake:3 (find_package):\n'}
+[18.825639] (fanuc_dual_arm_example) StderrLine: {'line': b'  Policy CMP0167 is not set: The FindBoost module is removed.  Run "cmake\n'}
+[18.825678] (fanuc_dual_arm_example) StderrLine: {'line': b'  --help-policy CMP0167" for policy details.  Use the cmake_policy command to\n'}
+[18.825706] (fanuc_dual_arm_example) StderrLine: {'line': b'  set the policy and suppress this warning.\n'}
+[18.825730] (fanuc_dual_arm_example) StderrLine: {'line': b'Call Stack (most recent call first):\n'}
+[18.825754] (fanuc_dual_arm_example) StderrLine: {'line': b'  /opt/ros/humble/share/moveit_simple_controller_manager/cmake/moveit_simple_controller_managerConfig.cmake:41 (include)\n'}
+[18.825778] (fanuc_dual_arm_example) StderrLine: {'line': b'  /opt/ros/humble/share/moveit_ros_control_interface/cmake/ament_cmake_export_dependencies-extras.cmake:21 (find_package)\n'}
+[18.825801] (fanuc_dual_arm_example) StderrLine: {'line': b'  /opt/ros/humble/share/moveit_ros_control_interface/cmake/moveit_ros_control_interfaceConfig.cmake:41 (include)\n'}
+[18.825825] (fanuc_dual_arm_example) StderrLine: {'line': b'  CMakeLists.txt:12 (find_package)\n'}
+[18.825848] (fanuc_dual_arm_example) StderrLine: {'line': b'This warning is for project developers.  Use -Wno-author or -Wno-policy to\n'}
+[18.825872] (fanuc_dual_arm_example) StderrLine: {'line': b'suppress it.\n'}
+[18.825894] (fanuc_dual_arm_example) StderrLine: {'line': b'\x1b[0m\n'}
+[18.828296] (fanuc_dual_arm_example) StdoutLine: {'line': b'-- Found Boost: /usr/lib/x86_64-linux-gnu/cmake/Boost-1.74.0/BoostConfig.cmake (found version "1.74.0") found components: thread\n'}
+[18.867976] (-) TimerEvent: {}
+[18.898097] (fanuc_dual_arm_example) StderrLine: {'line': b'Traceback (most recent call last):\n'}
+[18.898233] (fanuc_dual_arm_example) StderrLine: {'line': b'  File "/opt/ros/humble/share/ament_cmake_core/cmake/core/package_xml_2_cmake.py", line 22, in <module>\n'}
+[18.898358] (fanuc_dual_arm_example) StderrLine: {'line': b'    from catkin_pkg.package import parse_package_string\n'}
+[18.898396] (fanuc_dual_arm_example) StderrLine: {'line': b"ModuleNotFoundError: No module named 'catkin_pkg'\n"}
+[18.901005] (fanuc_dual_arm_example) StderrLine: {'line': b'\x1b[31mCMake Error at /opt/ros/humble/share/ament_cmake_core/cmake/core/ament_package_xml.cmake:95 (message):\n'}
+[18.901101] (fanuc_dual_arm_example) StderrLine: {'line': b'  execute_process(/home/jcnsyds/miniforge3/envs/gungnir/bin/python3\n'}
+[18.901130] (fanuc_dual_arm_example) StderrLine: {'line': b'  /opt/ros/humble/share/ament_cmake_core/cmake/core/package_xml_2_cmake.py\n'}
+[18.901155] (fanuc_dual_arm_example) StderrLine: {'line': b'  /home/jcnsyds/sandbox/Gungnir/ws_fanuc/src/fanuc_driver/fanuc_examples/fanuc_dual_arm_example/package.xml\n'}
+[18.901179] (fanuc_dual_arm_example) StderrLine: {'line': b'  /home/jcnsyds/sandbox/Gungnir/ws_fanuc/build/fanuc_dual_arm_example/ament_cmake_core/package.cmake)\n'}
+[18.901202] (fanuc_dual_arm_example) StderrLine: {'line': b'  returned error code 1\n'}
+[18.901225] (fanuc_dual_arm_example) StderrLine: {'line': b'Call Stack (most recent call first):\n'}
+[18.901247] (fanuc_dual_arm_example) StderrLine: {'line': b'  /opt/ros/humble/share/ament_cmake_core/cmake/core/ament_package_xml.cmake:49 (_ament_package_xml)\n'}
+[18.901269] (fanuc_dual_arm_example) StderrLine: {'line': b'  /opt/ros/humble/share/ament_cmake_python/cmake/ament_python_install_package.cmake:60 (ament_package_xml)\n'}
+[18.901291] (fanuc_dual_arm_example) StderrLine: {'line': b'  /opt/ros/humble/share/ament_cmake_python/cmake/ament_python_install_package.cmake:39 (_ament_cmake_python_install_package)\n'}
+[18.901312] (fanuc_dual_arm_example) StderrLine: {'line': b'  CMakeLists.txt:24 (ament_python_install_package)\n'}
+[18.901334] (fanuc_dual_arm_example) StderrLine: {'line': b'\n'}
+[18.901354] (fanuc_dual_arm_example) StderrLine: {'line': b'\x1b[0m\n'}
+[18.901519] (fanuc_dual_arm_example) StdoutLine: {'line': b'-- Configuring incomplete, errors occurred!\n'}
+[18.912278] (fanuc_dual_arm_example) JobEnded: {'identifier': 'fanuc_dual_arm_example', 'rc': 'SIGINT'}
+[18.922768] (fanuc_hardware_interface) JobSkipped: {'identifier': 'fanuc_hardware_interface'}
+[18.922817] (fanuc_rmi_controller_example) JobSkipped: {'identifier': 'fanuc_rmi_controller_example'}
+[18.922828] (fanuc_controllers) JobSkipped: {'identifier': 'fanuc_controllers'}
+[18.922836] (fanuc_forward_command) JobSkipped: {'identifier': 'fanuc_forward_command'}
+[18.922843] (gungnir) JobSkipped: {'identifier': 'gungnir'}
+[18.922851] (-) EventReactorShutdown: {}

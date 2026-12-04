@@ -1,0 +1,22 @@
+
+int32 result
+int32 timetag
+uint8 utool
+uint8 uframe
+uint8 front
+uint8 up
+uint8 left
+uint8 flip
+int8 turn4
+int8 turn5
+int8 turn6
+float32 x
+float32 y
+float32 z
+float32 w
+float32 p
+float32 r
+float32 ext1
+float32 ext2
+float32 ext3
+uint8 group

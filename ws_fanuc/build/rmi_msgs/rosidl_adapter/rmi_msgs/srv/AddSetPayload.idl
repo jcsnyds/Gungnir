@@ -1,0 +1,22 @@
+// generated from rosidl_adapter/resource/srv.idl.em
+// with input from rmi_msgs/srv/AddSetPayload.srv
+// generated code does not contain a copyright notice
+
+
+module rmi_msgs {
+  module srv {
+    @verbatim (language="comment", text=
+      "SPDX-FileCopyrightText: 2026, FANUC America Corporation" "\n"
+      "SPDX-FileCopyrightText: 2026, FANUC CORPORATION" "\n"
+      "" "\n"
+      "SPDX-License-Identifier: Apache-2.0")
+    struct AddSetPayload_Request {
+      uint8 schedule_number;
+    };
+    struct AddSetPayload_Response {
+      int32 result;
+
+      int32 sequence_id;
+    };
+  };
+};

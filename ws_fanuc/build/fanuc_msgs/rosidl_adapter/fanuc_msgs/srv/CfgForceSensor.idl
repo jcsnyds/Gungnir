@@ -1,0 +1,25 @@
+// generated from rosidl_adapter/resource/srv.idl.em
+// with input from fanuc_msgs/srv/CfgForceSensor.srv
+// generated code does not contain a copyright notice
+
+
+module fanuc_msgs {
+  module srv {
+    @verbatim (language="comment", text=
+      "SPDX-FileCopyrightText: 2026, FANUC America Corporation" "\n"
+      "SPDX-FileCopyrightText: 2026, FANUC CORPORATION" "\n"
+      "" "\n"
+      "SPDX-License-Identifier: Apache-2.0")
+    struct CfgForceSensor_Request {
+      @verbatim (language="comment", text=
+        "do_reset 0: do nothing 1: reset force" "\n"
+        "fs_type  1: EMBEDDED   2: EXTERNAL")
+      uint32 do_reset;
+
+      uint32 fs_type;
+    };
+    struct CfgForceSensor_Response {
+      int32 result;
+    };
+  };
+};

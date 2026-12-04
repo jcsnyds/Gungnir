@@ -14,6 +14,10 @@
 # Later edit by Claude (Anthropic; Claude Opus 5.5 via claude.ai), December 2026: added openai (used by LLM.py for
 # capture-time cropping) and huggingface_hub (used by start_llm_server.py to download the Gemma 4 model). Not yet
 # tested by the author.
+# Later edit by pi (coding agent), December 2026: added pillow and pyyaml — both are imported directly by active
+# code (LLM.py uses PIL.Image; make_rviz_config.py, camera_snapshot.py, make_world.py, view_pose.py use yaml) but
+# were only provided transitively (via the ultralytics chain). Added on the author's go-ahead. Not yet tested by
+# the author.
 
 numpy>=2 ; sys_platform != "linux" or platform_machine == "aarch64"
 numpy>=1.26,<2 ; sys_platform == "linux" and platform_machine != "aarch64"
@@ -31,6 +35,10 @@ ultralytics
 # start_llm_server.py downloads the model from Hugging Face (huggingface_hub is also a dependency of timm).
 openai
 huggingface_hub
+# Imported directly by LLM.py and the world/rviz tooling (see docs/dependencies.md); previously only
+# provided transitively via the ultralytics chain.
+pillow
+pyyaml
 
 # --- PyTorch ---------------------------------------------------------------
 # Jetson (aarch64): installed by install.py from the CUDA 13.2 index.

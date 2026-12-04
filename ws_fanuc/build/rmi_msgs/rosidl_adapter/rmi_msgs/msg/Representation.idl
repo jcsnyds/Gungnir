@@ -1,0 +1,25 @@
+// generated from rosidl_adapter/resource/msg.idl.em
+// with input from rmi_msgs/msg/Representation.msg
+// generated code does not contain a copyright notice
+
+
+module rmi_msgs {
+  module msg {
+    module Representation_Constants {
+      const string JOINT = "JOINT";
+      const string J = "JOINT";
+      const string CARTESIAN = "CARTESIAN";
+      const string CART = "CARTESIAN";
+      const string C = "CARTESIAN";
+    };
+    @verbatim (language="comment", text=
+      "SPDX-FileCopyrightText: 2026, FANUC America Corporation" "\n"
+      "SPDX-FileCopyrightText: 2026, FANUC CORPORATION" "\n"
+      "" "\n"
+      "SPDX-License-Identifier: Apache-2.0")
+    struct Representation {
+      @default (value="JOINT")
+      string representation;
+    };
+  };
+};

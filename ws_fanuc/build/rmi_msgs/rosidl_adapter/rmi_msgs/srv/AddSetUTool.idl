@@ -1,0 +1,22 @@
+// generated from rosidl_adapter/resource/srv.idl.em
+// with input from rmi_msgs/srv/AddSetUTool.srv
+// generated code does not contain a copyright notice
+
+
+module rmi_msgs {
+  module srv {
+    @verbatim (language="comment", text=
+      "SPDX-FileCopyrightText: 2026, FANUC America Corporation" "\n"
+      "SPDX-FileCopyrightText: 2026, FANUC CORPORATION" "\n"
+      "" "\n"
+      "SPDX-License-Identifier: Apache-2.0")
+    struct AddSetUTool_Request {
+      uint8 tool_number;
+    };
+    struct AddSetUTool_Response {
+      int32 result;
+
+      int32 sequence_id;
+    };
+  };
+};

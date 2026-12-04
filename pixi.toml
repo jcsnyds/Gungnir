@@ -1,0 +1,68 @@
+# Gungnir — pixi/conda environments (Phase S, refactor.md §S2).
+# Two environments: client (ROS 2 Humble + MoveIt + Gazebo + PyTorch/Ultralytics on CUDA) and
+# server (TensorFlow 2.21 CUDA 12.9 + TF ops build). The Jetson (aarch64, JetPack) keeps the legacy
+# pip-wheel path; Phase S is x86-64 only.
+#
+# AI use: Written by pi (coding agent), December 2026, from the sketch in refactor.md §S2.
+# Not yet tested by the author. Reviewed/tested by: not yet.
+#
+# Install: pixi install           (both environments)
+#          pixi install -e client (one environment)
+# Lock file: pixi.lock (commit with every pixi.toml change).
+
+[workspace]
+name = "gungnir"
+channels = ["robostack-humble", "conda-forge"]
+platforms = [{ name = "linux-64-cuda12", subdir = "linux-64", cuda = "12" }]
+
+[feature.client.dependencies]
+python = "3.14.*"
+ros-humble-desktop = "*"
+ros-humble-moveit = "*"
+ros-humble-moveit-servo = "*"
+ros-humble-pilz-industrial-motion-planner = "*"
+ros-humble-moveit-configs-utils = "*"
+ros-humble-ros2-control = "*"
+ros-humble-ros2-controllers = "*"
+ros-humble-gz-ros2-control = "*"
+ros-humble-ros-gz-sim = "*"
+ros-humble-ros-gz-bridge = "*"
+ros-humble-cv-bridge = "*"
+ros-humble-xacro = "*"
+ros-humble-joint-state-publisher-gui = "*"
+colcon-common-extensions = "*"
+cxx-compiler = "*"
+cmake = ">=3.28"
+ninja = "*"
+pkg-config = "*"
+libusb = "*"
+eigen = "*"
+pytorch = { version = "==2.13.0", build = "cuda129*" }
+torchvision = { version = "==0.28.0", build = "cuda129*" }
+ultralytics = "*"
+flask = "*"
+plotly = "*"
+openai = "*"
+"llama.cpp" = { version = "*", build = "cuda129*" }
+
+[feature.server.dependencies]
+python = "3.12.*"
+tensorflow = { version = "2.21.*", build = "cuda129*" }
+tf-keras = "2.21.*"
+cuda-nvcc = "12.9.*"
+cuda-cudart-dev = "12.9.*"
+numpy = "*"
+scipy = "*"
+trimesh = "*"
+pyyaml = "*"
+opencv = "*"
+pillow = "*"
+tqdm = "*"
+
+[feature.server.activation.env]
+CUDA_HOME = "$CONDA_PREFIX"
+TF_USE_LEGACY_KERAS = "1"
+
+[environments]
+client = { features = ["client"], no-default-feature = true }
+server = { features = ["server"], no-default-feature = true }

@@ -1,0 +1,28 @@
+// generated from rosidl_adapter/resource/msg.idl.em
+// with input from rmi_msgs/msg/MotionType.msg
+// generated code does not contain a copyright notice
+
+
+module rmi_msgs {
+  module msg {
+    module MotionType_Constants {
+      const string J = "J";
+      const string JOINT = "J";
+      const string L = "L";
+      const string LINEAR = "L";
+      const string C = "C";
+      const string CIRCULAR = "C";
+      const string S = "S";
+      const string SPLINE = "S";
+    };
+    @verbatim (language="comment", text=
+      "SPDX-FileCopyrightText: 2026, FANUC America Corporation" "\n"
+      "SPDX-FileCopyrightText: 2026, FANUC CORPORATION" "\n"
+      "" "\n"
+      "SPDX-License-Identifier: Apache-2.0")
+    struct MotionType {
+      @default (value="J")
+      string type;
+    };
+  };
+};

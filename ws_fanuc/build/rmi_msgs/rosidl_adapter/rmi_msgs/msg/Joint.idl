@@ -1,0 +1,20 @@
+// generated from rosidl_adapter/resource/msg.idl.em
+// with input from rmi_msgs/msg/Joint.msg
+// generated code does not contain a copyright notice
+
+
+module rmi_msgs {
+  module msg {
+    typedef float float__9[9];
+    @verbatim (language="comment", text=
+      "SPDX-FileCopyrightText: 2026, FANUC America Corporation" "\n"
+      "SPDX-FileCopyrightText: 2026, FANUC CORPORATION" "\n"
+      "" "\n"
+      "SPDX-License-Identifier: Apache-2.0")
+    struct Joint {
+      @verbatim (language="comment", text=
+        "J1 to J9")
+      float__9 positions;
+    };
+  };
+};

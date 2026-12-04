@@ -1,0 +1,34 @@
+// generated from rosidl_adapter/resource/msg.idl.em
+// with input from rmi_msgs/msg/SpeedType.msg
+// generated code does not contain a copyright notice
+
+
+module rmi_msgs {
+  module msg {
+    module SpeedType_Constants {
+      @verbatim (language="comment", text=
+        "(for J)")
+      const string PERCENT = "Percent";
+      const string PERCENTAGE = "Percent";
+      @verbatim (language="comment", text=
+        "(for L)")
+      const string MMSEC = "mmSec";
+      @verbatim (language="comment", text=
+        "(for L)")
+      const string INCHMIN = "InchMin";
+      const string TIME = "Time";
+      const string SECONDS = "Time";
+      const string SEC = "Time";
+      const string MSEC = "mSec";
+    };
+    @verbatim (language="comment", text=
+      "SPDX-FileCopyrightText: 2026, FANUC America Corporation" "\n"
+      "SPDX-FileCopyrightText: 2026, FANUC CORPORATION" "\n"
+      "" "\n"
+      "SPDX-License-Identifier: Apache-2.0")
+    struct SpeedType {
+      @default (value="Percent")
+      string type;
+    };
+  };
+};

@@ -1,0 +1,31 @@
+// generated from rosidl_adapter/resource/msg.idl.em
+// with input from fanuc_msgs/msg/RMIStatus.msg
+// generated code does not contain a copyright notice
+
+
+module fanuc_msgs {
+  module msg {
+    @verbatim (language="comment", text=
+      "SPDX-FileCopyrightText: 2026, FANUC America Corporation" "\n"
+      "SPDX-FileCopyrightText: 2026, FANUC CORPORATION" "\n"
+      "" "\n"
+      "SPDX-License-Identifier: Apache-2.0")
+    struct RMIStatus {
+      @verbatim (language="comment", text=
+        "0 running" "\n"
+        "1 paused" "\n"
+        "2 aborted")
+      uint32 program_status;
+
+      uint32 next_sequence;
+
+      uint32 last_sequence;
+
+      int32 last_sequence_error;
+
+      string last_sequence_instruction;
+
+      string last_sequence_error_message;
+    };
+  };
+};

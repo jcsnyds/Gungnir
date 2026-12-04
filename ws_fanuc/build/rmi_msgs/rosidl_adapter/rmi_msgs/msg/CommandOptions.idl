@@ -1,0 +1,45 @@
+// generated from rosidl_adapter/resource/msg.idl.em
+// with input from rmi_msgs/msg/CommandOptions.msg
+// generated code does not contain a copyright notice
+
+
+module rmi_msgs {
+  module msg {
+    module CommandOptions_Constants {
+      const string RTSA_ON = "ON";
+      const string RTSA_OFF = "OFF";
+      const string PLTZ_ZERODN = "ZERODN";
+      const string PLTZ_ZEROUP = "ZEROUP";
+      const string PLTZ_PSPIDN = "PSPIDN";
+      const string PLTZ_PSPIUP = "PSPIUP";
+      const string PLTZ_MSPIDN = "MSPIDN";
+      const string PLTZ_MSPIUP = "MSPIUP";
+    };
+    @verbatim (language="comment", text=
+      "SPDX-FileCopyrightText: 2026, FANUC America Corporation" "\n"
+      "SPDX-FileCopyrightText: 2026, FANUC CORPORATION" "\n"
+      "" "\n"
+      "SPDX-License-Identifier: Apache-2.0")
+    struct CommandOptions {
+      @verbatim (language="comment", text=
+        "for Initialize")
+      @default (value=FALSE)
+      boolean use_group_mask;
+
+      @default (value=1)
+      uint8 group_mask;
+
+      @default (value=FALSE)
+      boolean use_rtsa;
+
+      @default (value="ON")
+      string rtsa;
+
+      @default (value=FALSE)
+      boolean use_pltzmode;
+
+      @default (value="ZERODN")
+      string pltzmode;
+    };
+  };
+};
