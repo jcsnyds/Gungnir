@@ -21,7 +21,7 @@ before the v1.0 release. Full disclosure: see the "AI-use disclosure" section ne
 </p>
 
 <p align="center">
-Developed by <b>Ryan Poliquin</b>, <b>TODO(team): name of crhess01</b>, <b>TODO(team): name of jcsnyds</b>, and <b>TODO(team): fourth member, if any</b> as the final project for<br/>
+Developed by <b>Ryan Poliquin</b>, <b>TODO(team): name of crhess01</b>, <b>TODO(team): name of jcsnyds</b>, and <b>Boaz Lovich</b> as the final project for<br/>
 <b>ME/EE 5990: Edge AI and Robotics</b>, University of Vermont, Fall 2026.<br/>
 Instructor: Dr. Alireza Fath.
 </p>
