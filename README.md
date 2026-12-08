@@ -21,7 +21,7 @@ before the v1.0 release. Full disclosure: see the "AI-use disclosure" section ne
 </p>
 
 <p align="center">
-Developed by <b>Ryan Poliquin</b>, <b>TODO(team): name of crhess01</b>, <b>TODO(team): name of jcsnyds</b>, and <b>Boaz Lovich</b> as the final project for<br/>
+Developed by <b>Ryan Poliquin</b>, <b>Caleb Hess</b>, <b>Jack Snyder</b>, and <b>Boaz Lovich</b> as the final project for<br/>
 <b>ME/EE 5990: Edge AI and Robotics</b>, University of Vermont, Fall 2026.<br/>
 Instructor: Dr. Alireza Fath.
 </p>
@@ -31,10 +31,10 @@ Instructor: Dr. Alireza Fath.
 <!-- TODO(team): confirm names, roles and links. Roles below are drafted from each person's commits. -->
 | Member | Main role | Links |
 |---|---|---|
-| Ryan Poliquin | System integration, ROS 2 / MoveIt launch and simulation, Jetson and WSL grasp server, gripper, setup script, documentation | TODO(team): GitHub / LinkedIn |
-| TODO(team) (`crhess01`) | Motion planning: Cartesian path planner joint-angle and TCP-pose reporting for the approval panel | TODO(team) |
-| TODO(team) (`jcsnyds`) | Repository owner, LLM object selection (`LLM.py`), project planning (`TODO.md`) | [GitHub](https://github.com/jcsnyds) |
-| Boaz Lovich | Hardware Designer, , Mechanical Tester | [LinkedIn](https://www.linkedin.com/in/boaz-lovich-322773237/) |
+| Ryan Poliquin | System integration, ROS 2 / MoveIt launch and simulation, Jetson and WSL grasp server, setup script, documentation | TODO(team): GitHub / LinkedIn |
+| Caleb Hess | Motion planning: Cartesian path planner joint-angle and TCP-pose reporting for the approval panel | TODO(team) |
+| Jack Snyder | Repository owner, LLM object selection (`LLM.py`), project planning (`TODO.md`) | [GitHub](https://github.com/jcsnyds) |
+| Boaz Lovich | Hardware Designer, Gripper Fabrication, Mechanical Tester | [LinkedIn](https://www.linkedin.com/in/boaz-lovich-322773237/) |
 
 ---
 
