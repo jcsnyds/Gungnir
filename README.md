@@ -104,11 +104,11 @@ on a **low-power edge computer (NVIDIA Jetson Orin Nano)**, while keeping a pers
 <!-- TODO(team): replace with the official module names/numbers from the syllabus. Rubric needs at least two. -->
 | Module | How Gungnir uses it |
 |---|---|
-| TODO(team): M? (e.g. computer vision / deep learning) | FastSAM segmentation and Contact-GraspNet 6-DoF grasp prediction |
-| TODO(team): M? (e.g. edge AI deployment on Jetson) | GPU TensorFlow with custom CUDA operators on the Jetson Orin Nano, served over HTTP |
-| TODO(team): M? (e.g. ROS 2 / robot motion) | ROS 2 Humble, MoveIt 2 Cartesian planning, ros2_control, FANUC driver, Gazebo |
+| M2: (e.g. computer vision / deep learning) | FastSAM segmentation and Contact-GraspNet 6-DoF grasp prediction |
+| M1: (e.g. edge AI deployment on Jetson) | GPU TensorFlow with custom CUDA operators on the Jetson Orin Nano, served over HTTP |
+| M4: (e.g. ROS 2 / robot motion) | ROS 2 Humble, MoveIt 2 Cartesian planning, ros2_control, FANUC driver, Gazebo |
 | M3: ethics, privacy and safety | Human approval of every motion, dry-run preview, safety limits ([see below](#limitations-ethics--future-work)) |
-| TODO(team): M? (e.g. generative AI / LLMs) | Gemma 4 object localisation for pick-by-name |
+| M6: (e.g. generative AI / LLMs) | Gemma 4 object localisation for pick-by-name |
 
 ---
 
