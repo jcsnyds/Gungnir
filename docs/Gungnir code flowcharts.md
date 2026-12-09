@@ -1,9 +1,5 @@
 # Gungnir: flowcharts of the AI-assisted code
 
-One drawing set per file marked “Flowchart: Yes” in the README’s AI-use disclosure, traced from the code at the current commit of jcsnyds/Gungnir.
-
-[Overview](#overview)[Grasp server](#contactgraspnet-server)[Client](#gungnir-client-ros2)[Planner](#cartesian-path-planner)[Gripper](#gripper-node)[L515 camera](#l515-node)[Launch files](#launch-files)[setup.py](#setup)
-
 ## Overview: one capture-to-pick cycle
 
 How the seven pieces talk to each other. Every robot motion waits for the operator’s approval; red boxes in the charts below are the places where a step stops the sequence.
