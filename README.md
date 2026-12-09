@@ -328,24 +328,24 @@ The complete pin table and first-run checks are in [docs/USER_GUIDE.md → Gripp
 | Library / framework | Version | Purpose in this project |
 |---|---|---|
 | TensorFlow (`tensorflow-jetson-jp7` on the Jetson, `tensorflow[and-cuda]` on a PC) | 2.21.0 | Runs Contact-GraspNet inference on the GPU |
-| tf-keras | TODO | Keras 2 API needed by Contact-GraspNet on TensorFlow 2.21 (PC server) |
+| tf-keras | 2.21.0 | Keras 2 API needed by Contact-GraspNet on TensorFlow 2.21 (PC server) |
 | Contact-GraspNet (NVlabs) + PointNet++ CUDA ops | checkpoint `scene_test_2048_bs3_hor_sigma_0025` | 6-DoF grasp prediction (custom ops compiled with `compile_tf_ops.sh`) |
-| PyTorch | TODO (2.x) | Backend for Ultralytics FastSAM |
-| Ultralytics | TODO (8.x) | FastSAM-s segmentation model |
-| OpenCV (`opencv-python`) | TODO (4.x) | Image handling, overlays, colourised depth |
+| PyTorch | 2.9.1 | Backend for Ultralytics FastSAM |
+| Ultralytics | (8.x) (pin tested release) | FastSAM-s segmentation model |
+| OpenCV (`opencv-python`) | 4.10.0 | Image handling, overlays, colourised depth |
 | NumPy | <2 on x86-64 Linux, 2.x (<2.6) on Jetson | Arrays, `.npz` exchange format |
 | SciPy | ≥1.14 | Rotations and geometry |
-| Flask | TODO | Client web page and REST API |
-| Plotly | TODO | Interactive 3D grasp view in the browser |
+| Flask | 3.1.2 | Client web page and REST API |
+| Plotly | 6.3.0 | Interactive 3D grasp view in the browser |
 | trimesh, pyrender, pyevtk, timm, pandas, matplotlib | see `requirements.txt` | Contact-GraspNet dependencies, mesh/visualisation helpers |
-| openai (Python client) | TODO | Talks to the OpenAI-compatible llama-server |
-| huggingface_hub | TODO | Downloads the Gemma 4 model |
-| llama.cpp (`llama-server`) | TODO (pinned release in `start_llm_server.py`) | Runs Gemma 4 locally |
+| openai (Python client) | 2.x | Talks to the OpenAI-compatible llama-server |
+| huggingface_hub | 0.34.4 | Downloads the Gemma 4 model |
+| llama.cpp (`llama-server`) | (pinned release in `start_llm_server.py`) | Runs Gemma 4 locally |
 | Gemma 4 E2B (GGUF) | E2B (default) / E4B | Locates the named object for cropping |
-| pyrealsense2 / Gungnir L515 wrapper | TODO (librealsense 2.54.x is the last with L515 support) | L515 capture ([`IntelRealsense_Driver/`](IntelRealsense_Driver/)) |
+| pyrealsense2 / Gungnir L515 wrapper | (librealsense 2.54.x is the last with L515 support) | L515 capture ([`IntelRealsense_Driver/`](IntelRealsense_Driver/)) |
 | MoveIt 2 | Humble (apt) | Cartesian path planning and execution |
 | ros2_control, joint_trajectory_controller | Humble (apt) | Joint control in mock, sim and real |
-| Gazebo (gz) + ros_gz_sim, gz_ros2_control | TODO | Simulation |
+| Gazebo (gz) + ros_gz_sim, gz_ros2_control | Humble-compatabile Gazebo (gz) | Simulation |
 | FANUC ROS 2 driver (`fanuc_driver`) | vendored in `ws_fanuc/src/fanuc_driver` (Humble) | Real-robot hardware interface, GPIO controller |
 
 **Dependency files** (install everything listed above):
@@ -368,7 +368,7 @@ on **both** computers. One x86-64 PC with an NVIDIA GPU can run both parts (see
 | Hardware | Jetson Orin Nano (or x86-64 PC with an NVIDIA GPU, ≥4 GB) | x86-64 PC |
 | OS | JetPack 7.2 (or Ubuntu 22.04 / WSL2) | Ubuntu 22.04 (or Windows 11 + WSL2) |
 | Connected to | the client | the server, the L515 (USB 3), the robot controller (Ethernet) |
-| Disk | TODO(team) | TODO(team) (ROS 2, Gazebo, llama.cpp, Gemma ≈3 GB) |
+| Disk | 64 GB minimum; 128 GB recommended | 100 GB minimum; 150 GB recommended (ROS 2, Gazebo, llama.cpp, Gemma ≈3 GB) |
 
 ### 1. Clone the repository (both computers)
 
