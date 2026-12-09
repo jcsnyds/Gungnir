@@ -32,7 +32,7 @@ Instructor: Dr. Alireza Fath.
 | Member | Main role | Links |
 |---|---|---|
 | Ryan Poliquin | System integration, ROS 2 / MoveIt launch and simulation, Jetson and WSL grasp server, setup script, documentation | [GitHub](https://github.com/rpoliqui) [LinkedIn](www.linkedin.com/in/ryan-poliquin) |
-| Caleb Hess | Motion planning: Cartesian path planner joint-angle and TCP-pose reporting for the approval panel | (team) |
+| Caleb Hess | Motion planning: Cartesian path planner joint-angle and TCP-pose reporting for the approval panel | [GitHub](https://github.com/crhess01) |
 | Jack Snyder | Repository owner, LLM object selection (`LLM.py`), project planning (`.md`) | [GitHub](https://github.com/jcsnyds) |
 | Boaz Lovich | Hardware Designer, Gripper Fabrication, Mechanical Tester | [LinkedIn](https://www.linkedin.com/in/boaz-lovich-322773237/) |
 
@@ -64,9 +64,9 @@ entry) is in **[docs/USER_GUIDE.md](docs/USER_GUIDE.md)**.
 
 ### The problem
 
-Industrial robots are very good at repeating a motion that someone taught them, and very bad at picking up an
+Industrial robots excel at repeating a motion that someone taught them, but struggle at picking up an
 object they have never seen. Conventional pick-and-place cells depend on fixtures, a CAD model of every part, or an
-engineer teaching each grasp on the pendant. That is fine for a production line that makes one part for years. It
+engineer teaching each grasp. This is acceptable for a production line that makes one part for years. It
 does not work for high-mix, low-volume work, bin picking, warehouse order picking, or lab automation, where the
 objects change constantly.
 
@@ -77,7 +77,7 @@ on a **low-power edge computer (NVIDIA Jetson Orin Nano)**, while keeping a pers
 
 ### What Gungnir does
 
-1. **See.** An Intel RealSense L515 LiDAR depth camera on the robot's wrist captures colour and depth.
+1. **See.** An Intel RealSense L515 LiDAR depth camera on the robot's wrist captures color and depth.
 2. **Choose the object (optional).** You type what to pick ("the red can"). A small vision-language model
    (Gemma 4) finds it and the image is cropped around it.
 3. **Find objects.** FastSAM [2] segments the image into objects on the client computer.
@@ -104,11 +104,11 @@ on a **low-power edge computer (NVIDIA Jetson Orin Nano)**, while keeping a pers
 <!-- (team): replace with the official module names/numbers from the syllabus. Rubric needs at least two. -->
 | Module | How Gungnir uses it |
 |---|---|
-| M2: (e.g. computer vision / deep learning) | FastSAM segmentation and Contact-GraspNet 6-DoF grasp prediction |
-| M1: (e.g. edge AI deployment on Jetson) | GPU TensorFlow with custom CUDA operators on the Jetson Orin Nano, served over HTTP |
-| M4: (e.g. ROS 2 / robot motion) | ROS 2 Humble, MoveIt 2 Cartesian planning, ros2_control, FANUC driver, Gazebo |
+| M2: Vision Deep Neural Networks (e.g. computer vision / deep learning) | FastSAM segmentation and Contact-GraspNet 6-DoF grasp prediction |
+| M1: Introduction to Edge AI (e.g. edge AI deployment on Jetson) | GPU TensorFlow with custom CUDA operators on the Jetson Orin Nano, served over HTTP |
+| M4: Autonomous Robotics (e.g. ROS 2 / robot motion) | ROS 2 Humble, MoveIt 2 Cartesian planning, ros2_control, FANUC driver, Gazebo |
 | M3: ethics, privacy and safety | Human approval of every motion, dry-run preview, safety limits ([see below](#limitations-ethics--future-work)) |
-| M6: (e.g. generative AI / LLMs) | Gemma 4 object localisation for pick-by-name |
+| M6: Natural Language Conversational AI (e.g. generative AI / LLMs) | Gemma 4 object localisation for pick-by-name |
 
 ---
 
