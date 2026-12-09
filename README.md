@@ -821,7 +821,7 @@ We built on the following work; thank you to their authors.
 - **TensorFlow for JetPack 7** community wheel, [github.com/RitishKam/tensorflow-jetson-jp7](https://github.com/RitishKam/tensorflow-jetson-jp7).
 - **usbipd-win** for USB in WSL2, [github.com/dorssel/usbipd-win](https://github.com/dorssel/usbipd-win).
 - **NVIDIA Jetson / Edge AI Teaching Kit** materials used in ME/EE 5990. Segmentation Lab.
-- Dr. Alireza Fath and the ME/EE 5990 course staff. TODO(team): lab space / robot access acknowledgments.
+- Dr. Alireza Fath and the ME/EE 5990 course staff. Lab space / Rigoruous Technology FANUC 6R robot.
 
 ### References
 
