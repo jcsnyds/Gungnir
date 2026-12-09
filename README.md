@@ -877,7 +877,7 @@ Third-party code (`contact_graspnet/`, `ws_fanuc/src/fanuc_driver/`) is not cove
 the top of the changed files.
 
 **Flowcharts of AI-assisted code** 
-[docs/Gungnir code flowcharts.md → Flowcharts of AI-assisted code](docs/Gungnir code flowcharts.md)
+[docs/Gungnir-agent-code-flowcharts.md → Flowcharts of AI-assisted code](docs/Gungnir-agent-code-flowcharts.md)
 ---
 
 ## License
