@@ -14,7 +14,7 @@ before the v1.0 release. Full disclosure: see the "AI-use disclosure" section ne
   <b>Human-approved, AI-predicted grasping for FANUC CRX robot arms: point a wrist depth camera at objects it has never seen, and a Jetson-hosted neural network proposes where to grab them.</b>
 </p>
 
-<!-- TODO(team): hero GIF, 5-15 s, < 10 MB. Suggested clip: Capture & Run -> grasps appear -> Approve -> arm moves. -->
+<!-- hero GIF, 5-15 s, < 10 MB. Suggested clip: Capture & Run -> grasps appear -> Approve -> arm moves. -->
 <p align="center">
   <img src="docs/media/hero.gif" alt="Gungnir picking an object after a human approves the predicted grasp" width="720"/>
   <br/><i>Gungnir end to end: capture, grasp prediction on the Jetson, human approval, and the pick.</i>
@@ -28,10 +28,9 @@ Instructor: Dr. Alireza Fath.
 
 ### Team & Contributions
 
-<!-- (team): confirm names, roles and links. Roles below are drafted from each person's commits. -->
 | Member | Main role | Links |
 |---|---|---|
-| Ryan Poliquin | System integration, ROS 2 / MoveIt launch and simulation, Jetson and WSL grasp server, setup script, documentation | [GitHub](https://github.com/rpoliqui) [LinkedIn](www.linkedin.com/in/ryan-poliquin) |
+| Ryan Poliquin | System integration, ROS 2 / MoveIt launch and simulation, Jetson and WSL grasp server, setup script, documentation | [GitHub](https://github.com/rpoliqui) [LinkedIn](https://www.linkedin.com/in/ryan-poliquin) |
 | Caleb Hess | Motion planning: Cartesian path planner joint-angle and TCP-pose reporting for the approval panel | [GitHub](https://github.com/crhess01) |
 | Jack Snyder | Repository owner, LLM object selection (`LLM.py`), project planning (`.md`) | [GitHub](https://github.com/jcsnyds) |
 | Boaz Lovich | Hardware Designer, Gripper Fabrication, Mechanical Tester | [LinkedIn](https://www.linkedin.com/in/boaz-lovich-322773237/) |
@@ -101,7 +100,6 @@ on a **low-power edge computer (NVIDIA Jetson Orin Nano)**, while keeping a pers
 
 ### Course modules integrated
 
-<!-- (team): replace with the official module names/numbers from the syllabus. Rubric needs at least two. -->
 | Module | How Gungnir uses it |
 |---|---|
 | M2: Vision Deep Neural Networks (e.g. computer vision / deep learning) | FastSAM segmentation and Contact-GraspNet 6-DoF grasp prediction |
@@ -114,7 +112,6 @@ on a **low-power edge computer (NVIDIA Jetson Orin Nano)**, while keeping a pers
 
 ## Demo
 
-<!-- (team): two or more GIFs (5-15 s each), saved in docs/media/. Suggestions in the alt text. -->
 <table>
   <tr>
     <td align="center" width="50%">
@@ -122,23 +119,23 @@ on a **low-power edge computer (NVIDIA Jetson Orin Nano)**, while keeping a pers
       <br/><i>Web UI: live view, Capture & Run, predicted grasps, and the approval panel with the dry-run pose.</i>
     </td>
     <td align="center" width="50%">
-      <img src="docs/media/demo_robot_pick.gif" alt="FANUC CRX approaching, grasping and retreating with an object" width="100%"/>
-      <br/><i>The robot executes the approved grasp: approach 5 cm out, straight in, close, back out.</i>
+      <img src="docs/media/demo_robot_pick.gif" alt="FANUC CRX moving the gripper into the grasp position around the tape measure" width="100%"/>
+      <br/><i>The robot moves to the approved grasp: it stops 5 cm out, then moves straight in to the grasp position.</i>
     </td>
   </tr>
   <tr>
     <td align="center" width="50%">
-      <img src="docs/media/demo_simulation.gif" alt="Gazebo and RViz simulation of the arm picking from a random table scene" width="100%"/>
-      <br/><i>Full simulation (<code>mode:=sim camera:=sim</code>): a random table scene, no hardware needed.</i>
+      <img src="docs/media/demo_simulation.gif" alt="RViz preview of the CRX moving to the approved grasp above the captured point cloud" width="100%"/>
+      <br/><i>RViz preview: the planned motion plays on the robot model over the L515 point cloud before the real arm moves.</i>
     </td>
     <td align="center" width="50%">
-      <img src="docs/media/demo_pick_by_name.gif" alt="Typing 'the red can' into the prompt box and the crop box appearing around it" width="100%"/>
-      <br/><i>Pick by name: Gemma 4 finds "the red can" and only that region goes to the grasp model.</i>
+      <img src="docs/media/demo_pick_by_name.gif" alt="Typing 'Red Tape Measure' into the prompt box and the crop box appearing around it" width="100%"/>
+      <br/><i>Pick by name: Gemma 4 finds the "Red Tape Measure" and only that region goes to the grasp model.</i>
     </td>
   </tr>
 </table>
 
-**Full demo video:** (team): [YouTube (unlisted) link](https://youtube.com/)
+**Full demo video:** [YouTube](https://youtu.be/aogyMpYdLbw)
 
 ### Sample captures
 
@@ -265,19 +262,17 @@ All camera topics are in `camera_depth_optical_frame`. Message types and the HTT
 
 ## Hardware
 
-<!-- (team): photo of the real cell (robot + gripper + L515 mount + Jetson), landscape, < 1 MB -->
 <p align="center">
-  <img src="docs/media/hardware_setup.jpg" alt="FANUC CRX arm with the pneumatic gripper and the wrist-mounted L515, Jetson Orin Nano beside it" width="720"/>
-  <br/><i>The Gungnir cell: FANUC CRX with the pneumatic gripper and the wrist-mounted L515; the Jetson Orin Nano runs the grasp server.</i>
+  <img src="docs/media/hardware_setup.jpg" alt="FANUC CRX on its mobile cart (left) and the pneumatic gripper above the tape measure (right)" width="720"/>
+  <br/><i>The Gungnir cell: FANUC CRX on its mobile cart (left) and the pneumatic gripper over the target (right).</i>
 </p>
 
 ### Bill of materials
 
-<!-- (team): confirm quantities, exact models, sources and costs; fill the blanks. -->
 | # | Item | Qty | Notes / source |
 |---|---|---|---|
-| 1 | NVIDIA Jetson Orin Nano Developer Kit (course kit) | 1 | 8 GB? JetPack 7.2; runs `ContactGraspnet_Server.py` |
-| 2 | microSD card / NVMe SSD (from the kit) | 1 | 128 GBs |
+| 1 | NVIDIA Jetson Orin Nano Developer Kit (course kit) | 1 | 8 GB, JetPack 7.2; runs `ContactGraspnet_Server.py` |
+| 2 | microSD card / NVMe SSD (from the kit) | 1 | 128 GB |
 | 3 | Jetson power supply (from the kit) | 1 | |
 | 4 | Intel RealSense L515 LiDAR depth camera | 1 | USB 3 to the client PC (USB-C cable) |
 | 5 | FANUC CRX-30iA (or CRX-5iA) collaborative arm + controller | 1 | ROS 2 driver needs the RMI and stream-motion options |
@@ -345,7 +340,7 @@ The complete pin table and first-run checks are in [docs/USER_GUIDE.md → Gripp
 | pyrealsense2 / Gungnir L515 wrapper | (librealsense 2.54.x is the last with L515 support) | L515 capture ([`IntelRealsense_Driver/`](IntelRealsense_Driver/)) |
 | MoveIt 2 | Humble (apt) | Cartesian path planning and execution |
 | ros2_control, joint_trajectory_controller | Humble (apt) | Joint control in mock, sim and real |
-| Gazebo (gz) + ros_gz_sim, gz_ros2_control | Humble-compatabile Gazebo (gz) | Simulation |
+| Gazebo (gz) + ros_gz_sim, gz_ros2_control | Humble-compatible Gazebo (gz) | Simulation |
 | FANUC ROS 2 driver (`fanuc_driver`) | vendored in `ws_fanuc/src/fanuc_driver` (Humble) | Real-robot hardware interface, GPIO controller |
 
 **Dependency files** (install everything listed above):
@@ -484,7 +479,6 @@ server (`[llm_server]` log lines).
    the approach and the grasp, from a MoveIt dry run. Red text means the move cannot be planned.
 5. Click **Approve & move robot** and confirm.
 
-<!-- TODO(team): screenshot of the web UI after a capture, with the approval panel visible -->
 <p align="center">
   <img src="docs/media/web_ui_screenshot.png" alt="Gungnir web page after a capture: live view, grasp overlay, 3D view and approval panel" width="720"/>
   <br/><i>Expected output: the web page after Capture & Run, with the proposed move waiting for approval.</i>
@@ -783,7 +777,7 @@ Gungnir/
 │   ├── USER_GUIDE.md              # full manual: every option, interface, troubleshooting
 │   ├── media/                     # GIFs, photos and figures used in this README
 │   ├── tools/                     # plot_grasp_runs.py (results figure, tables), make_readme_figures.py
-│   └── flowcharts/                # flowcharts of AI-assisted code
+│   └── Gungnir-agent-code-flowcharts.md   # flowcharts of AI-assisted code
 ├── output/runs/, results/, Sample Images/   # October captures and earlier results
 ├── Archive/                       # pre-ROS 2 versions (Odin.py, first client)
 └── ws_fanuc/src/                  # ROS 2 workspace
@@ -821,7 +815,7 @@ We built on the following work; thank you to their authors.
 - **TensorFlow for JetPack 7** community wheel, [github.com/RitishKam/tensorflow-jetson-jp7](https://github.com/RitishKam/tensorflow-jetson-jp7).
 - **usbipd-win** for USB in WSL2, [github.com/dorssel/usbipd-win](https://github.com/dorssel/usbipd-win).
 - **NVIDIA Jetson / Edge AI Teaching Kit** materials used in ME/EE 5990. Segmentation Lab.
-- Dr. Alireza Fath and the ME/EE 5990 course staff. Lab space / Rigoruous Technology FANUC 6R robot.
+- Dr. Alireza Fath and the ME/EE 5990 course staff. Lab space / Rigorous Technology FANUC 6R robot.
 
 ### References
 
