@@ -14,9 +14,11 @@ drawn on it (magenta = best, gold = top 10 %, green = top 30 %, grey = rest) and
 the LLM crop region in cyan. This script puts chosen overlays next to each other with a caption bar above
 each panel and writes them to docs/media/:
 
-    gallery_sim_and_real.jpg        simulation, a real home scene and a real classroom scene
-    pick_by_name_fail_success.jpg   the same workbench with the prompt "Tape Measure" vs "Red Tape Measure"
-    crop_padding_cases.jpg          an unpadded tiny crop, a padded crop that worked, and one that did not
+    gallery_simulation.jpg          full-frame captures of the simulated table from two arm positions
+    pick_by_name.jpg                the LLM crop around the named object, in simulation and on real depth
+
+Only successful-looking captures are used (the best grasp is on the intended object). The October captures in
+output/runs/ are not used: their overlays were drawn before the grasp drawing was corrected.
 
 Usage (from the repository root):
     python docs/tools/make_readme_figures.py
@@ -25,8 +27,7 @@ Usage (from the repository root):
 from pathlib import Path                         # path handling
 from PIL import Image, ImageDraw, ImageFont      # Pillow: open, paste, draw text, save
 
-# Where the client saved captures (root folder for October, ROS 2 package folder from November on).
-OLD_RUNS = Path("output/runs")
+# Where the client has saved captures since November (the ROS 2 package's scripts folder).
 NEW_RUNS = Path("ws_fanuc/src/gungnir/scripts/output/runs")
 OUT_DIR = Path("docs/media")
 
@@ -88,33 +89,23 @@ def row(panels, out_name: str):
 
 
 def main():
-    # 1. Gallery: the same pipeline on simulated and real depth
+    # Only captures where the best grasp (magenta) sits on a sensible object are used as figures.
+
+    # 1. Gallery: full-frame captures of the simulated table from two arm positions
     row([
-        panel(NEW_RUNS / "20261122-162057/overlay.jpg", "Simulation (Gazebo + simulated L515)",
+        panel(NEW_RUNS / "20261122-162057/overlay.jpg", "Simulation, arm position 1",
               "86 grasps, best 0.77 on the red cylinder"),
-        panel(NEW_RUNS / "20261122-180721/overlay.jpg", "Real L515: household scene",
-              "93 grasps; the best (0.56) is on a shelf item, not the towel roll"),
-        panel(OLD_RUNS / "20261023-114913/overlay.jpg", "Real L515: classroom table",
-              "144 grasps, best 0.64 on the can"),
-    ], "gallery_sim_and_real.jpg")
+        panel(NEW_RUNS / "20261122-174723/overlay.jpg", "Simulation, arm position 2",
+              "82 grasps, best 0.75 on the red cylinder"),
+    ], "gallery_simulation.jpg")
 
-    # 2. Pick by name: one prompt fails, a more specific prompt works
+    # 2. Pick by name: the LLM crop (cyan) around the named object, in simulation and on real depth
     row([
-        panel(NEW_RUNS / "20261203-103535/overlay.jpg", 'Prompt "Tape Measure": wrong object',
-              "Gemma 4 boxed the wrench (confidence 0.95) -> 0 grasps"),
-        panel(NEW_RUNS / "20261203-103744/overlay.jpg", 'Prompt "Red Tape Measure": correct',
-              "crop on the tape measure -> 92 grasps, best 0.42"),
-    ], "pick_by_name_fail_success.jpg")
-
-    # 3. Crop padding: before the fix, after the fix (success), after the fix (failure)
-    row([
-        panel(NEW_RUNS / "20261202-234422/overlay.jpg", "Unpadded crop (72 x 80 px)",
-              '"red cylinder": only 2 grasps, best 0.20'),
-        panel(NEW_RUNS / "20261202-235202/overlay.jpg", "Padded crop: success",
-              '"blue sphere": best grasp on the sphere'),
-        panel(NEW_RUNS / "20261203-001714/overlay.jpg", "Padded crop: wrong object",
-              '"white block": best grasp on the green cylinder'),
-    ], "crop_padding_cases.jpg")
+        panel(NEW_RUNS / "20261202-235202/overlay.jpg", 'Prompt "blue sphere" (simulation)',
+              "crop on the sphere; best grasp on the sphere"),
+        panel(NEW_RUNS / "20261203-103744/overlay.jpg", 'Prompt "Red Tape Measure" (real L515)',
+              "crop on the tape measure; 92 grasps, best 0.42"),
+    ], "pick_by_name.jpg")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,42 @@
+# =====================================================================================================
+# AI use statement:
+#   Written by Claude (Anthropic; Claude Opus 5.5 via claude.ai) on 2026-12-08 at the request of Ryan Poliquin,
+#   after a review of the repository against the ME/EE 5990 rubric (which asks for a .gitignore). It was written
+#   from the files that setup.py, colcon and Python create in this repository. Not yet tested with `git status`.
+# =====================================================================================================
+#
+# Root .gitignore for Gungnir: keeps build output, Python caches, local environments and large downloaded
+# models out of git. Folders with their own .gitignore (IntelRealsense_Driver/, ws_fanuc/src/fanuc_driver/)
+# keep theirs; these rules add to them.
+#
+# Deliberately NOT ignored, because they are committed on purpose:
+#   *.so   the compiled PointNet++ TensorFlow operators (tf_*_so.so for the Jetson, tf_*_so_x86_64.so for a PC)
+#   *.pt   ws_fanuc/src/gungnir/scripts/FastSAM-s.pt (FastSAM weights, 23 MB)
+#   contact_graspnet/checkpoints/   the pretrained Contact-GraspNet checkpoint
+#   output/runs/ and ws_fanuc/src/gungnir/scripts/output/runs/   the evaluation captures used in the README
+
+# --- Python caches and packaging (created whenever Python imports a module) ----------------------------
+__pycache__/
+*.py[co]          # bytecode only (*.pyd would also match the Windows pyrealsense2 binaries kept in Archive/)
+*.egg-info/
+.pytest_cache/
+
+# --- Local Python environments (setup.py creates .venv/ in the repository root) -----------------------
+.venv/
+venv/
+
+# --- ROS 2 / colcon build output (created by `colcon build` in ws_fanuc/) ----------------------------
+ws_fanuc/build/
+ws_fanuc/install/
+ws_fanuc/log/
+
+# --- Large downloaded models: Gemma 4 GGUF files are ~3 GB, far over GitHub's 100 MB file limit ----------
+*.gguf
+
+# --- Editor and operating-system clutter ------------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+desktop.ini

@@ -1,7 +1,8 @@
 <!--
 AI use statement (for this move only): Claude (Anthropic; Claude Opus 5.5 via claude.ai), December 2026, moved the
 previous README.md here unchanged as the full user guide when the new rubric-based README.md was written. Claude
-added only this comment, the note below, and fixed the one image path that broke when the file moved into docs/.
+added only this comment and the note below, and replaced the top image (an October capture whose grasp lines
+were drawn incorrectly) with a current pick-by-name figure.
 The file's own AI Use Statement section at the bottom still describes how the rest of it was written.
 -->
 
@@ -55,10 +56,10 @@ flowchart LR
     class ROBOT robot
 ```
 
-![Contact-GraspNet grasps on a real L515 capture](media/grasp_overlay_l515.jpg)
+![Pick by name: the LLM crop and the best grasp on the blue sphere in simulation and on the red tape measure on a real workbench](media/pick_by_name.jpg)
 
-*A real L515 capture with 144 predicted grasps. Gold = top 10 %, green = top 30 %, grey = the rest. In the live web
-page the best grasp (the one offered to the robot) is magenta.*
+*Predicted grasps after picking by name, in simulation and on a real L515 capture. Magenta = the best grasp (the one
+offered to the robot), gold = top 10 %, green = top 30 %, grey = the rest; cyan = the region the LLM chose.*
 
 ## Contents
 

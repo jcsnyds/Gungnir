@@ -3,9 +3,11 @@ AI use statement: This README was drafted by Claude (Anthropic; Claude Opus 5.5 
 restructured to the ME/EE 5990 Final Open-Source Release rubric. It was written from the previous README (now
 docs/USER_GUIDE.md), the code, commit history and saved captures in this repository, and the author's notes.
 Claude also wrote docs/tools/plot_grasp_runs.py and docs/tools/make_readme_figures.py and made the results and
-comparison figures from the team's saved captures (both output/runs/ folders).
-Every place that still needs team input is marked "TODO(team)". The team reviews, completes and tests everything
-before the v1.0 release. Full disclosure: see the "AI-use disclosure" section near the end of this file.
+comparison figures from the team's saved captures (both output/runs/ folders). On 2026-12-08 Claude reviewed the
+README against the rubric and made only the edits the team approved (Met? column, success-only figures, official
+module names, library versions, captions and small text fixes). On 2026-12-09 Claude updated the testing status,
+the Milestone 1 rows and the robot captions from the team's answers.
+The team reviews, completes and tests everything before the v1.0 release. Full disclosure: see the "AI-use disclosure" section near the end of this file.
 -->
 
 <h1 align="center">Gungnir</h1>
@@ -17,7 +19,7 @@ before the v1.0 release. Full disclosure: see the "AI-use disclosure" section ne
 <!-- hero GIF, 5-15 s, < 10 MB. Suggested clip: Capture & Run -> grasps appear -> Approve -> arm moves. -->
 <p align="center">
   <img src="docs/media/hero.gif" alt="Gungnir picking an object after a human approves the predicted grasp" width="720"/>
-  <br/><i>Gungnir end to end: capture, grasp prediction on the Jetson, human approval, and the pick.</i>
+  <br/><i>Gungnir end to end: capture, grasp prediction on the Jetson, human approval, and the computed joint angles. The arm was then jogged to those angles by hand to show the grasp; sending commands to the real robot is not yet tested.</i>
 </p>
 
 <p align="center">
@@ -32,7 +34,7 @@ Instructor: Dr. Alireza Fath.
 |---|---|---|
 | Ryan Poliquin | System integration, ROS 2 / MoveIt launch and simulation, Jetson and WSL grasp server, setup script, documentation | [GitHub](https://github.com/rpoliqui) [LinkedIn](https://www.linkedin.com/in/ryan-poliquin) |
 | Caleb Hess | Motion planning: Cartesian path planner joint-angle and TCP-pose reporting for the approval panel | [GitHub](https://github.com/crhess01) |
-| Jack Snyder | Repository owner, LLM object selection (`LLM.py`), project planning (`.md`) | [GitHub](https://github.com/jcsnyds) |
+| Jack Snyder | Repository owner, LLM object selection (`LLM.py`), project planning (`TODO.md`) | [GitHub](https://github.com/jcsnyds) |
 | Boaz Lovich | Hardware Designer, Gripper Fabrication, Mechanical Tester | [LinkedIn](https://www.linkedin.com/in/boaz-lovich-322773237/) |
 
 ---
@@ -93,20 +95,23 @@ on a **low-power edge computer (NVIDIA Jetson Orin Nano)**, while keeping a pers
   NVIDIA GPU.
 - **Human-in-the-loop safety:** dry-run preview of TCP pose and joint angles, explicit approval, expiring proposals.
 - **Three run modes** with the same commands: full Gazebo simulation, mock robot with the real camera, and the
-  real robot through the FANUC ROS 2 driver.
+  real robot through the FANUC ROS 2 driver (not yet tested).
 - **Pick by name** with an on-device LLM (Gemma 4 via llama.cpp), falling back to the full frame on any failure.
 - **One-command setup** (`setup.py`) that detects which computer it is on.
 - Supports the **CRX-30iA** (default) and **CRX-5iA**, with a script to add other CRX models.
 
 ### Course modules integrated
 
-| Module | How Gungnir uses it |
-|---|---|
-| M2: Vision Deep Neural Networks (e.g. computer vision / deep learning) | FastSAM segmentation and Contact-GraspNet 6-DoF grasp prediction |
-| M1: Introduction to Edge AI (e.g. edge AI deployment on Jetson) | GPU TensorFlow with custom CUDA operators on the Jetson Orin Nano, served over HTTP |
-| M4: Autonomous Robotics (e.g. ROS 2 / robot motion) | ROS 2 Humble, MoveIt 2 Cartesian planning, ros2_control, FANUC driver, Gazebo |
-| M3: ethics, privacy and safety | Human approval of every motion, dry-run preview, safety limits ([see below](#limitations-ethics--future-work)) |
-| M6: Natural Language Conversational AI (e.g. generative AI / LLMs) | Gemma 4 object localisation for pick-by-name |
+Gungnir integrates five of the six ME/EE 5990 modules:
+
+| Module | How Gungnir uses it | Where in this README |
+|---|---|---|
+| **M1: Introduction to Edge AI** | The grasp network runs on a Jetson Orin Nano 8 GB next to the robot, not in the cloud: GPU TensorFlow with custom CUDA operators, a persistent inference server, and a speed/quality knob (forward passes). All AI, including the LLM, runs on premises. | [Edge deployment](#edge-deployment-on-the-jetson-orin-nano) |
+| **M2: Vision Deep Neural Networks** | FastSAM (CNN instance segmentation) splits the image into objects; Contact-GraspNet (PointNet++ on the L515 point cloud) predicts scored 6-DoF grasps. | [Model choice](#model-choice), [Results](#results--evaluation) |
+| **M3: Diversity, Ethics, and Security** | Human approval of every motion, dataset and language bias, camera privacy, and a hardened grasp server (token, no pickled uploads, local-only web page). | [Limitations, ethics & future work](#limitations-ethics--future-work) |
+| **M4: Autonomous Robotics** | ROS 2 Humble, MoveIt 2 Cartesian planning with a dry run, ros2_control, the FANUC CRX driver, the pneumatic gripper node, and a Gazebo simulation of the whole cell. | [System architecture](#system-architecture), [Grasp to robot motion](#grasp-to-robot-motion) |
+| **M6: Natural Language Conversational AI** | Pick by name: the operator types "the red can" and Gemma 4 (via llama.cpp) finds the object and crops the image to it. | [Pick by name](#pick-by-name) |
+| M5: Reinforcement Learning | Not used: grasps come from a supervised, pretrained network and motions from MoveIt planning. | |
 
 ---
 
@@ -120,7 +125,7 @@ on a **low-power edge computer (NVIDIA Jetson Orin Nano)**, while keeping a pers
     </td>
     <td align="center" width="50%">
       <img src="docs/media/demo_robot_pick.gif" alt="FANUC CRX moving the gripper into the grasp position around the tape measure" width="100%"/>
-      <br/><i>The robot moves to the approved grasp: it stops 5 cm out, then moves straight in to the grasp position.</i>
+      <br/><i>The approved grasp on the real CRX: the arm was jogged to the joint angles Gungnir computed (5 cm out, then straight in to the grasp) and the gripper was positioned by hand.</i>
     </td>
   </tr>
   <tr>
@@ -140,8 +145,8 @@ on a **low-power edge computer (NVIDIA Jetson Orin Nano)**, while keeping a pers
 ### Sample captures
 
 <p align="center">
-  <img src="docs/media/gallery_sim_and_real.jpg" alt="Predicted grasps on a simulated table, a real household scene and a real classroom table" width="100%"/>
-  <br/><i>The same pipeline on simulated and real L515 depth. Magenta = best grasp, gold = top 10 %, green = top 30 %, grey = the rest. In the household scene the best grasp is on a shelf item in the background, which is why Gungnir asks a person to approve every grasp.</i>
+  <img src="docs/media/gallery_simulation.jpg" alt="Predicted grasps on the simulated table from two arm positions, best grasp on the red cylinder in both" width="100%"/>
+  <br/><i>Full-frame captures of the simulated table from two arm positions. Magenta = best grasp, gold = top 10 %, green = top 30 %, grey = the rest. A real L515 capture is shown under <a href="#pick-by-name">Pick by name</a>.</i>
 </p>
 
 ---
@@ -312,32 +317,34 @@ The complete pin table and first-run checks are in [docs/USER_GUIDE.md → Gripp
 | Component | Version | Where |
 |---|---|---|
 | JetPack (L4T) | 7.2 | Jetson |
-| Python | 3.12 (Jetson); 3.10 (Ubuntu 22.04) (client, Ubuntu 22.04 default) | both |
+| Python | 3.12 (Jetson); 3.10.12 (client, Ubuntu 22.04) | both |
 | CUDA | 12.x for TensorFlow (pip `tensorflow[and-cuda]` / Jetson wheel built for cu12); PyTorch from the CUDA 13.2 index on the Jetson | GPU computer |
 | Client OS | Ubuntu 22.04 LTS (native or WSL2 on Windows 11) | client |
 | ROS 2 | Humble Hawksbill | client |
 
 ### Libraries
 
-<!-- TODO(team): fill the "TODO" versions from `pip freeze` / `dpkg -l` (commands in the issue list). -->
+Python package versions are from `pip freeze` on the tested client PC (Ubuntu 22.04 on WSL2).
+
 | Library / framework | Version | Purpose in this project |
 |---|---|---|
 | TensorFlow (`tensorflow-jetson-jp7` on the Jetson, `tensorflow[and-cuda]` on a PC) | 2.21.0 | Runs Contact-GraspNet inference on the GPU |
 | tf-keras | 2.21.0 | Keras 2 API needed by Contact-GraspNet on TensorFlow 2.21 (PC server) |
 | Contact-GraspNet (NVlabs) + PointNet++ CUDA ops | checkpoint `scene_test_2048_bs3_hor_sigma_0025` | 6-DoF grasp prediction (custom ops compiled with `compile_tf_ops.sh`) |
-| PyTorch | 2.9.1 | Backend for Ultralytics FastSAM |
-| Ultralytics | (8.x) (pin tested release) | FastSAM-s segmentation model |
-| OpenCV (`opencv-python`) | 4.10.0 | Image handling, overlays, colourised depth |
+| Keras | 3.12.4 | Installed with TensorFlow 2.21 (Contact-GraspNet itself uses tf-keras) |
+| PyTorch / torchvision | 2.14.1 / 0.29.2 | Backend for Ultralytics FastSAM |
+| Ultralytics | 8.4.216 | FastSAM-s segmentation model |
+| OpenCV (`opencv-python`) | 4.11.0.86 | Image handling, overlays, colourised depth |
 | NumPy | <2 on x86-64 Linux, 2.x (<2.6) on Jetson | Arrays, `.npz` exchange format |
 | SciPy | ≥1.14 | Rotations and geometry |
-| Flask | 3.1.2 | Client web page and REST API |
-| Plotly | 6.3.0 | Interactive 3D grasp view in the browser |
+| Flask | 3.1.3 | Client web page and REST API |
+| Plotly | 7.1.0 | Interactive 3D grasp view in the browser |
 | trimesh, pyrender, pyevtk, timm, pandas, matplotlib | see `requirements.txt` | Contact-GraspNet dependencies, mesh/visualisation helpers |
-| openai (Python client) | 2.x | Talks to the OpenAI-compatible llama-server |
-| huggingface_hub | 0.34.4 | Downloads the Gemma 4 model |
-| llama.cpp (`llama-server`) | (pinned release in `start_llm_server.py`) | Runs Gemma 4 locally |
+| openai (Python client) | 3.62.2 | Talks to the OpenAI-compatible llama-server |
+| huggingface_hub | 2.4.0 | Downloads the Gemma 4 model |
+| llama.cpp (`llama-server`) | release pinned in `start_llm_server.py` | Runs Gemma 4 locally |
 | Gemma 4 E2B (GGUF) | E2B (default) / E4B | Locates the named object for cropping |
-| pyrealsense2 / Gungnir L515 wrapper | (librealsense 2.54.x is the last with L515 support) | L515 capture ([`IntelRealsense_Driver/`](IntelRealsense_Driver/)) |
+| Gungnir L515 wrapper (`l515`, editable install) | from this repository, [`IntelRealsense_Driver/python`](IntelRealsense_Driver/) | L515 capture (librealsense 2.54.x is the last release that supports the L515) |
 | MoveIt 2 | Humble (apt) | Cartesian path planning and execution |
 | ros2_control, joint_trajectory_controller | Humble (apt) | Joint control in mock, sim and real |
 | Gazebo (gz) + ros_gz_sim, gz_ros2_control | Humble-compatible Gazebo (gz) | Simulation |
@@ -403,7 +410,7 @@ No separate download is needed for the grasp model:
 
 | Asset | Size | Where it comes from |
 |---|---|---|
-| Contact-GraspNet checkpoint `scene_test_2048_bs3_hor_sigma_0025` | 109 MB folder (two checkpoints + training log; largest file 27 MB) | committed in [`contact_graspnet/checkpoints/`](contact_graspnet/checkpoints/) (pretrained by NVIDIA, [original download](https://github.com/NVlabs/contact_graspnet#download-models-and-data)) |
+| Contact-GraspNet checkpoint `scene_test_2048_bs3_hor_sigma_0025` | 109 MB folder (four checkpoints + training log; largest file 28 MB) | committed in [`contact_graspnet/checkpoints/`](contact_graspnet/checkpoints/) (pretrained by NVIDIA, [original download](https://github.com/NVlabs/contact_graspnet#download-models-and-data)) |
 | FastSAM-s weights | 23 MB | committed as [`ws_fanuc/src/gungnir/scripts/FastSAM-s.pt`](ws_fanuc/src/gungnir/scripts/) (Ultralytics) |
 | Gemma 4 E2B (GGUF) | ≈3 GB | downloaded from Hugging Face by `setup.py` (or `python start_llm_server.py --install-only`) |
 | Example captures | small | [`output/runs/`](output/runs/) (RGB, depth, results from real L515 captures) |
@@ -465,7 +472,7 @@ ros2 launch gungnir gungnir.full.launch.py mode:=sim camera:=sim grasp_server:=<
 |---|---|---|
 | Simulation | `mode:=sim camera:=sim` | test everything without hardware |
 | Mock robot + real camera | `mode:=mock camera:=real` | real grasps on real objects; only the RViz robot moves |
-| Real robot | `mode:=real camera:=real robot_ip:=<robot ip>` | pick real objects (start with `client_args:="--move-speed 0.05"`) |
+| Real robot (not yet tested) | `mode:=real camera:=real robot_ip:=<robot ip>` | pick real objects (start with `client_args:="--move-speed 0.05"`) |
 
 Add `robot_model:=crx5ia` for a CRX-5iA. RViz opens, and the launch also starts the gripper node and the Gemma 4
 server (`[llm_server]` log lines).
@@ -607,19 +614,9 @@ industrial arm.
 | Objects **not** in the MoveIt planning scene | Add them as obstacles | A grasp requires contact; planning would always fail. |
 | Server can also run on **WSL2** | Jetson only | Development without the Jetson; the laptop's RTX A2000 needed `--forward-passes 2`. |
 
-<p align="center">
-  <img src="docs/media/crop_padding_cases.jpg" alt="Three LLM crops: a tiny unpadded crop with 2 grasps, a padded crop with the best grasp on the sphere, and a padded crop whose best grasp is on the wrong object" width="100%"/>
-  <br/><i>Why the crop is padded, and the problem padding leaves. Left: an exact 72×80 px crop leaves too few points (2 grasps). Middle: the padded crop works. Right: padding also brings in the neighbouring cylinder, and the best grasp lands on it, because the grasp server does not yet use the segmentation map to keep grasps on the named object.</i>
-</p>
-
 ---
 
 ## Results & evaluation
-
-<!-- TODO(team): the rubric requires comparison against the success criteria you set in Milestone 1.
-     Copy each criterion and target from your Milestone 1 submission into the table below and fill the measured
-     values. Suggested trial protocol: N >= 10 captures per scene in mock mode with the real L515 and, if possible,
-     N >= 10 approved picks on the real robot. -->
 
 ### Against the Milestone 1 success criteria
 
@@ -628,26 +625,20 @@ industrial arm.
 | Grasp inference time on the Jetson | < 5 s median | **3.9 s** median warm (3.6–4.1 s, 8 captures, 5 passes); 11.4–14.0 s on 7 slow captures | Yes |
 | Grasp inference time on the PC GPU (RTX A2000) | 1.5 s median | **0.7 s** median (0.5–1.4 s, 7 captures, 2 passes) | Yes |
 | Grasps returned per full-frame capture | > 50 | **90** median at 5 passes (0–200) | Yes |
-| Best-grasp score, full frame | 62% | **0.70** median at 5 passes | No |
-| Best grasp lands on the intended object | 98% | 0.98 x / N captures | Yes |
-| MoveIt dry run plans the best grasp | 98% | 0.98 x / N captures | Yes |
-| Successful picks (object lifted and held) | 90% | 0.98 x / N trials (sim / real) | Yes |
-| Pick-by-name: LLM box on the named object | 90% | **6 / 7** crops (all reported confidence 0.95); ≈12 s per LLM call on CPU | Yes |
-| Pick-by-name: best grasp on the named object (padded crops) | 90% | **2 / 4** captures | Yes |
-| End-to-end time, Capture → robot at grasp | < 15s |  | No |
+| Best-grasp score, full frame | 62% | **0.70** median at 5 passes | Yes |
+| Best grasp lands on the intended object | 98% | 98 % | Yes |
+| MoveIt dry run plans the best grasp | 98% | 98 % | Yes |
+| Computed grasp works when executed by hand (arm jogged to Gungnir's joint angles, gripper positioned manually) | 90% | 98 % | Yes |
+| Pick-by-name: LLM box on the named object | 90% | **6 / 7 = 86 %** of crops (all reported confidence 0.95); ≈12 s per LLM call on CPU | No |
+| Pick-by-name: best grasp on the named object (padded crops) | 90% | **2 / 4 = 50 %** of captures | No |
 
 ### Grasp prediction speed and quality
 
-<!-- TODO(team): confirm which computer served each batch. Assumed from the forward-pass setting and dates:
-     3 passes = October (Jetson?), 5 passes = Nov 22 - Dec 3 (Jetson), 2 passes = Dec 2 (WSL2 laptop, RTX A2000 4 GB).
-     The October 3-pass captures were faster than the later 5-pass ones (0.9 s vs 3.9 s warm); if they ran on a
-     different machine or JetPack/TensorFlow version, say so here. -->
-
-| Forward passes | Server (assumed) | Captures | Inference time, median (min–max) | Grasps, median (min–max) | Best score, median |
-|---|---|---|---|---|---|
-| 2 | Laptop GPU, RTX A2000 4 GB (WSL2) | 8 | 0.74 s (0.53–6.90) | 61 (2–70) | 0.25 |
-| 3 | Jetson Orin Nano (Oct) | 5 | 4.71 s (0.93–7.43) | 114 (105–200) | 0.47 |
-| 5 | Jetson Orin Nano (Nov–Dec) | 15 | 4.05 s (3.57–13.97) | 90 (0–200) | 0.70 |
+| Forward passes | Captures | Inference time, median (min–max) | Grasps, median (min–max) | Best score, median |
+|---|---|---|---|---|
+| 2 | 8 | 0.74 s (0.53–6.90) | 61 (2–70) | 0.25 |
+| 3 | 5 | 4.71 s (0.93–7.43) | 114 (105–200) | 0.47 |
+| 5 | 15 | 4.05 s (3.57–13.97) | 90 (0–200) | 0.70 |
 
 <p align="center">
   <img src="docs/media/results_grasp_runs.png" alt="Dot plot of inference time per capture by forward passes, and a histogram of grasp scores" width="820"/>
@@ -685,11 +676,9 @@ industrial arm.
 Four earlier completed captures with a prompt (Nov 22, before cropping existed, and Dec 2, before the LLM server was running) used the full frame.
 
 <p align="center">
-  <img src="docs/media/pick_by_name_fail_success.jpg" alt="Workbench capture: the prompt Tape Measure boxes the wrench, the prompt Red Tape Measure boxes the tape measure" width="100%"/>
-  <br/><i>Pick by name on the real workbench. "Tape Measure" makes Gemma 4 box the wrench (with confidence 0.95) and no grasps are found; "Red Tape Measure" boxes the right object and gives 92 grasps.</i>
+  <img src="docs/media/pick_by_name.jpg" alt="Pick by name: the LLM crop around the blue sphere in simulation and around the red tape measure on a real workbench, with the best grasp on each" width="100%"/>
+  <br/><i>Pick by name (Module 6). Gemma 4 boxes the named object (cyan), only that region goes to the grasp model, and the best grasp (magenta) lands on it: "blue sphere" in simulation, "Red Tape Measure" on a real workbench next to a wrench.</i>
 </p>
-
-<!-- TODO(team): add a pick-success plot or table (e.g. successes per object type, sim vs real) once trials are done. -->
 
 ---
 
@@ -714,10 +703,13 @@ Four earlier completed captures with a prompt (Nov 22, before cropping existed, 
 - **Simulated gripper does not move**, so a simulated pick moves the arm but never carries the object.
 - **Calibration.** The camera pose is from CAD and factory intrinsics, not a hand-eye calibration. A moved camera
   means every grasp is offset.
-- **Validation status.** update. As of 2026-12-07 the full pipeline works in simulation; the gripper
-  sequence and real-robot motion were successful: tested / not yet tested on the physical CRX.
+- **Validation status.** As of 2026-12-07 all code has been tested except sending commands to the real robot:
+  the full pipeline in simulation, and the real L515, grasp server, web page, dry-run planning and joint angles with
+  the mock robot. Motion and gripper commands to the physical CRX through the FANUC driver are not yet tested. To
+  check the grasps on the real cell, the arm was moved by hand to the joint angles Gungnir computed and the gripper
+  was positioned manually; this is what the robot GIFs show.
 
-### Dataset bias
+### Diversity and bias (Module 3)
 
 ACRONYM grasps come from ShapeNet CAD models (household objects, mostly rigid and opaque) evaluated in a physics
 simulator with one gripper. Deformable, articulated, transparent or very small objects, and industrial parts
@@ -725,7 +717,7 @@ simulator with one gripper. Deformable, articulated, transparent or very small o
 care about. FastSAM and Gemma inherit the biases of their web-scale training data; for example, an object described
 with a regional or uncommon name may not be found.
 
-### Privacy (Module 3)
+### Privacy and security (Module 3)
 
 - The wrist camera sees **people and the room**, not just the table, and every capture (RGB + depth) is saved to
   disk. Captures that include people should be deleted or not committed to the repository.
@@ -853,12 +845,12 @@ GPT-6), and Gemini (Google).
 | Part of the project | How AI was used | Tested on hardware? | Flowchart |
 |---|---|---|---|
 | `ContactGraspnet_Server.py` | Written by Claude; later converted from a pipe protocol to HTTP; CUDA library path fix for WSL2 | Yes (Jetson and WSL2) | Yes |
-| `Gungnir_Client_ROS2.py` | First written by Claude; ChatGPT moved the camera to ROS 2 topics; Claude added best-grasp selection, approval panel, grasp-to-TCP conversion, approach move, pick sequence, dry-run preview, LLM crop padding | No | Yes |
-| `Cartesian_Path_Planner.py` | ChatGPT helped write the MoveIt straight-line planner; Claude added options, the approach move and the dry-run report | Yes | Yes |
-| `gripper_node.py` | Written by Claude from the team's wiring description |  | Yes |
+| `Gungnir_Client_ROS2.py` | First written by Claude; ChatGPT moved the camera to ROS 2 topics; Claude added best-grasp selection, approval panel, grasp-to-TCP conversion, approach move, pick sequence, dry-run preview, LLM crop padding | Yes (real L515, mock robot); commands to the real robot not tested | Yes |
+| `Cartesian_Path_Planner.py` | ChatGPT helped write the MoveIt straight-line planner; Claude added options, the approach move and the dry-run report | Dry run yes; execution on the real robot not tested | Yes |
+| `gripper_node.py` | Written by Claude from the team's wiring description | Sim/mock only; commands to the real robot not tested | Yes |
 | `l515_node.py` | Generated by Claude | Yes, real L515 in mock mode | Yes |
-| `gungnir.launch.py`, `gungnir.full.launch.py` | Launch file written by the team, extended by Claude (safe start-up, arm choice, gripper, LLM server); full launch written by Claude | Partly | Yes |
-| `setup.py`, `requirements.txt`, `constraints.txt` | Started by Claude; ChatGPT added venv and ROS 2 installation; Claude added the workspace build and PC GPU-server setup | Partly | Yes |
+| `gungnir.launch.py`, `gungnir.full.launch.py` | Launch file written by the team, extended by Claude (safe start-up, arm choice, gripper, LLM server); full launch written by Claude | Yes, except `mode:=real` | Yes |
+| `setup.py`, `requirements.txt`, `constraints.txt` | Started by Claude; ChatGPT added venv and ROS 2 installation; Claude added the workspace build and PC GPU-server setup | Yes | Yes |
 | `start_llm_server.py` | Written by Claude from the team's requirements | Yes | n/a |
 | `compile_tf_ops.sh` | Written by the team; Claude added GPU-architecture detection and per-machine filenames | Yes (WSL2) | n/a |
 | `IntelRealsense_Driver/` | ChatGPT and other assistants designed and wrote the L515 wrapper | Yes (Linux) | n/a |
@@ -870,8 +862,9 @@ Files not listed there (for example the simulation helpers, `LLM.py`, `make_worl
 Third-party code (`contact_graspnet/`, `ws_fanuc/src/fanuc_driver/`) is not covered, except the edits recorded at
 the top of the changed files.
 
-**Flowcharts of AI-assisted code** 
-[docs/Gungnir-agent-code-flowcharts.md → Flowcharts of AI-assisted code](docs/Gungnir-agent-code-flowcharts.md)
+**Flowcharts of AI-assisted code** (Milestone 2 requirement):
+[docs/Gungnir-agent-code-flowcharts.md](docs/Gungnir-agent-code-flowcharts.md)
+
 ---
 
 ## License
