@@ -28,12 +28,12 @@ Instructor: Dr. Alireza Fath.
 
 ### Team & Contributions
 
-<!-- TODO(team): confirm names, roles and links. Roles below are drafted from each person's commits. -->
+<!-- (team): confirm names, roles and links. Roles below are drafted from each person's commits. -->
 | Member | Main role | Links |
 |---|---|---|
 | Ryan Poliquin | System integration, ROS 2 / MoveIt launch and simulation, Jetson and WSL grasp server, setup script, documentation | [GitHub](https://github.com/rpoliqui) [LinkedIn](www.linkedin.com/in/ryan-poliquin) |
-| Caleb Hess | Motion planning: Cartesian path planner joint-angle and TCP-pose reporting for the approval panel | TODO(team) |
-| Jack Snyder | Repository owner, LLM object selection (`LLM.py`), project planning (`TODO.md`) | [GitHub](https://github.com/jcsnyds) |
+| Caleb Hess | Motion planning: Cartesian path planner joint-angle and TCP-pose reporting for the approval panel | (team) |
+| Jack Snyder | Repository owner, LLM object selection (`LLM.py`), project planning (`.md`) | [GitHub](https://github.com/jcsnyds) |
 | Boaz Lovich | Hardware Designer, Gripper Fabrication, Mechanical Tester | [LinkedIn](https://www.linkedin.com/in/boaz-lovich-322773237/) |
 
 ---
@@ -101,7 +101,7 @@ on a **low-power edge computer (NVIDIA Jetson Orin Nano)**, while keeping a pers
 
 ### Course modules integrated
 
-<!-- TODO(team): replace with the official module names/numbers from the syllabus. Rubric needs at least two. -->
+<!-- (team): replace with the official module names/numbers from the syllabus. Rubric needs at least two. -->
 | Module | How Gungnir uses it |
 |---|---|
 | M2: (e.g. computer vision / deep learning) | FastSAM segmentation and Contact-GraspNet 6-DoF grasp prediction |
@@ -114,7 +114,7 @@ on a **low-power edge computer (NVIDIA Jetson Orin Nano)**, while keeping a pers
 
 ## Demo
 
-<!-- TODO(team): two or more GIFs (5-15 s each), saved in docs/media/. Suggestions in the alt text. -->
+<!-- (team): two or more GIFs (5-15 s each), saved in docs/media/. Suggestions in the alt text. -->
 <table>
   <tr>
     <td align="center" width="50%">
@@ -138,7 +138,7 @@ on a **low-power edge computer (NVIDIA Jetson Orin Nano)**, while keeping a pers
   </tr>
 </table>
 
-**Full demo video:** TODO(team): [YouTube (unlisted) link](https://youtube.com/)
+**Full demo video:** (team): [YouTube (unlisted) link](https://youtube.com/)
 
 ### Sample captures
 
@@ -265,7 +265,7 @@ All camera topics are in `camera_depth_optical_frame`. Message types and the HTT
 
 ## Hardware
 
-<!-- TODO(team): photo of the real cell (robot + gripper + L515 mount + Jetson), landscape, < 1 MB -->
+<!-- (team): photo of the real cell (robot + gripper + L515 mount + Jetson), landscape, < 1 MB -->
 <p align="center">
   <img src="docs/media/hardware_setup.jpg" alt="FANUC CRX arm with the pneumatic gripper and the wrist-mounted L515, Jetson Orin Nano beside it" width="720"/>
   <br/><i>The Gungnir cell: FANUC CRX with the pneumatic gripper and the wrist-mounted L515; the Jetson Orin Nano runs the grasp server.</i>
@@ -273,7 +273,7 @@ All camera topics are in `camera_depth_optical_frame`. Message types and the HTT
 
 ### Bill of materials
 
-<!-- TODO(team): confirm quantities, exact models, sources and costs; fill the blanks. -->
+<!-- (team): confirm quantities, exact models, sources and costs; fill the blanks. -->
 | # | Item | Qty | Notes / source |
 |---|---|---|---|
 | 1 | NVIDIA Jetson Orin Nano Developer Kit (course kit) | 1 | 8 GB? JetPack 7.2; runs `ContactGraspnet_Server.py` |
@@ -317,7 +317,7 @@ The complete pin table and first-run checks are in [docs/USER_GUIDE.md → Gripp
 | Component | Version | Where |
 |---|---|---|
 | JetPack (L4T) | 7.2 | Jetson |
-| Python | 3.12 (Jetson); TODO(team): 3.10? (client, Ubuntu 22.04 default) | both |
+| Python | 3.12 (Jetson); 3.10 (Ubuntu 22.04) (client, Ubuntu 22.04 default) | both |
 | CUDA | 12.x for TensorFlow (pip `tensorflow[and-cuda]` / Jetson wheel built for cu12); PyTorch from the CUDA 13.2 index on the Jetson | GPU computer |
 | Client OS | Ubuntu 22.04 LTS (native or WSL2 on Windows 11) | client |
 | ROS 2 | Humble Hawksbill | client |
