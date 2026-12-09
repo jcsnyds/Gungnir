@@ -287,7 +287,7 @@ All camera topics are in `camera_depth_optical_frame`. Message types and the HTT
 | 9 | L515 camera mount | 1 | 3D-printed, see in CAD folder |
 | 10 | Client PC (x86-64, Ubuntu 22.04 or Windows + WSL2) | 1 | tested: laptop with NVIDIA RTX A2000 4 GB |
 | 11 | Ethernet cables | 2 | client ↔ robot controller; client ↔ Jetson (or shared Wi-Fi) |
-| 12 | Compressed air supply + tubing | 1 | TODO(team): pressure |
+| 12 | Compressed air supply + tubing | 1 | 100 PSI |
 
 ### CAD and 3D-print files
 
