@@ -838,7 +838,7 @@ We built on the following work; thank you to their authors.
 ```bibtex
 @misc{gungnir2026,
   title        = {Gungnir: Human-Approved 6-DoF Grasping for FANUC CRX Robots with Edge AI},
-  author       = {Poliquin, Ryan and TODO(team)},
+  author       = {Poliquin, Ryan and Snyder, Jack and Hess, Caleb and Lovich, Boaz},
   year         = {2026},
   howpublished = {ME/EE 5990 Edge AI and Robotics, University of Vermont},
   url          = {https://github.com/jcsnyds/Gungnir}
