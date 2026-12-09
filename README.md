@@ -276,28 +276,27 @@ All camera topics are in `camera_depth_optical_frame`. Message types and the HTT
 <!-- TODO(team): confirm quantities, exact models, sources and costs; fill the blanks. -->
 | # | Item | Qty | Notes / source |
 |---|---|---|---|
-| 1 | NVIDIA Jetson Orin Nano Developer Kit (course kit) | 1 | TODO(team): 8 GB? JetPack 7.2; runs `ContactGraspnet_Server.py` |
-| 2 | microSD card / NVMe SSD (from the kit) | 1 | TODO(team): size |
+| 1 | NVIDIA Jetson Orin Nano Developer Kit (course kit) | 1 | 8 GB? JetPack 7.2; runs `ContactGraspnet_Server.py` |
+| 2 | microSD card / NVMe SSD (from the kit) | 1 | 128 GBs |
 | 3 | Jetson power supply (from the kit) | 1 | |
 | 4 | Intel RealSense L515 LiDAR depth camera | 1 | USB 3 to the client PC (USB-C cable) |
 | 5 | FANUC CRX-30iA (or CRX-5iA) collaborative arm + controller | 1 | ROS 2 driver needs the RMI and stream-motion options |
 | 6 | Pneumatic parallel gripper | 1 | CAD in [`CAD/`](CAD/); 24.9 cm max opening, 30 cm flange-to-fingertip |
-| 7 | Double-solenoid 24 V air valve | 1 | TODO(team): model; wired to the CRX 8-pin EE connector |
+| 7 | Double-solenoid 24 V air valve | 1 | VUVG-L10-P53C-T-M7-1P3 model; wired to the CRX 8-pin EE connector |
 | 8 | M12 8-pin A-coded cable (Phoenix Contact 1424230 mating) | 1 | EE connector → valve coils |
-| 9 | L515 camera mount | 1 | TODO(team): 3D-printed? file/link |
+| 9 | L515 camera mount | 1 | 3D-printed, see in CAD folder |
 | 10 | Client PC (x86-64, Ubuntu 22.04 or Windows + WSL2) | 1 | tested: laptop with NVIDIA RTX A2000 4 GB |
 | 11 | Ethernet cables | 2 | client ↔ robot controller; client ↔ Jetson (or shared Wi-Fi) |
 | 12 | Compressed air supply + tubing | 1 | TODO(team): pressure |
 
 ### CAD and 3D-print files
 
-- Gripper assembly: [`CAD/Pneumatic Gripper.SLDASM`](CAD/) (SolidWorks) and [`CAD/Pneumatic Gripper (1).STEP`](CAD/) (neutral STEP).
-- Camera mount / gripper geometry: TODO(team): Onshape link and any STL files (suggest `hardware/`).
+- Gripper assembly, Camera mount, and Gripper geometry: [`CAD/Pneumatic Gripper.SLDASM`](CAD/) (SolidWorks) and [`CAD/Pneumatic Gripper.STEP`](CAD/) (neutral STEP).
 - The camera and TCP positions used by the robot model are in
   [`ws_fanuc/src/gungnir/config/gungnir_geometry.urdf.xacro`](ws_fanuc/src/gungnir/config/gungnir_geometry.urdf.xacro)
   (TCP 30 cm along the tool axis; camera 24.6 cm along it and 7.7 cm to the side, from the Onshape model and the
   L515 factory calibration).
-
+  
 ### Wiring
 
 | Link | Connection |
