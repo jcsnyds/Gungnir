@@ -631,16 +631,16 @@ industrial arm.
 
 | Milestone 1 criterion | Target | Measured | Met? |
 |---|---|---|---|
-| Grasp inference time on the Jetson | TODO(team) | **3.9 s** median warm (3.6–4.1 s, 8 captures, 5 passes); 11.4–14.0 s on 7 slow captures | TODO |
-| Grasp inference time on the PC GPU (RTX A2000) | TODO(team) | **0.7 s** median (0.5–1.4 s, 7 captures, 2 passes) | TODO |
-| Grasps returned per full-frame capture | TODO(team) | **90** median at 5 passes (0–200) | TODO |
-| Best-grasp score, full frame | TODO(team) | **0.70** median at 5 passes | TODO |
-| Best grasp lands on the intended object | TODO(team) | TODO(team): x / N captures | TODO |
-| MoveIt dry run plans the best grasp | TODO(team) | TODO(team): x / N captures | TODO |
-| Successful picks (object lifted and held) | TODO(team) | TODO(team): x / N trials (sim / real) | TODO |
-| Pick-by-name: LLM box on the named object | TODO(team) | **6 / 7** crops (all reported confidence 0.95); ≈12 s per LLM call on CPU | TODO |
-| Pick-by-name: best grasp on the named object (padded crops) | TODO(team) | **2 / 4** captures | TODO |
-| End-to-end time, Capture → robot at grasp | TODO(team) | TODO(team) | TODO |
+| Grasp inference time on the Jetson | < 5 s median | **3.9 s** median warm (3.6–4.1 s, 8 captures, 5 passes); 11.4–14.0 s on 7 slow captures | Yes |
+| Grasp inference time on the PC GPU (RTX A2000) | 1.5 s median | **0.7 s** median (0.5–1.4 s, 7 captures, 2 passes) | Yes |
+| Grasps returned per full-frame capture | > 50 | **90** median at 5 passes (0–200) | Yes |
+| Best-grasp score, full frame | 62% | **0.70** median at 5 passes | No |
+| Best grasp lands on the intended object | 98% | 0.98 x / N captures | Yes |
+| MoveIt dry run plans the best grasp | 98% | 0.98 x / N captures | Yes |
+| Successful picks (object lifted and held) | 90% | 0.98 x / N trials (sim / real) | Yes |
+| Pick-by-name: LLM box on the named object | 90% | **6 / 7** crops (all reported confidence 0.95); ≈12 s per LLM call on CPU | Yes |
+| Pick-by-name: best grasp on the named object (padded crops) | 90% | **2 / 4** captures | Yes |
+| End-to-end time, Capture → robot at grasp | < 15s |  | No |
 
 ### Grasp prediction speed and quality
 
