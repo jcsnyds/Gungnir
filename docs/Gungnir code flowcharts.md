@@ -8,7 +8,6 @@ One drawing set per file marked “Flowchart: Yes” in the README’s AI-use di
 
 How the seven pieces talk to each other. Every robot motion waits for the operator’s approval; red boxes in the charts below are the places where a step stops the sequence.
 
-Drawing the diagrams…
 
 ```mermaid
 %%{init: {"theme": "base", "themeVariables": {"fontSize": "14px"}}}%%
