@@ -876,9 +876,8 @@ Files not listed there (for example the simulation helpers, `LLM.py`, `make_worl
 Third-party code (`contact_graspnet/`, `ws_fanuc/src/fanuc_driver/`) is not covered, except the edits recorded at
 the top of the changed files.
 
-**Flowcharts of AI-assisted code** (Milestone 2 requirement): TODO(team): link them here, e.g.
-[`docs/flowcharts/`](docs/flowcharts/).
-
+**Flowcharts of AI-assisted code** 
+[docs/USER_GUIDE.md → AI Use Statement](docsGungnir code flowcharts.md)
 ---
 
 ## License
